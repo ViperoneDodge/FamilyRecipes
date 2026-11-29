@@ -88,6 +88,30 @@ class RecipeStep {
       );
 }
 
+/// Una portata di un menù: una ricetta ([id], con il titolo di quando è stata scelta, che serve se la
+/// ricetta non si vede più, per esempio è nel ricettario personale di un altro) oppure solo un nome.
+class MenuCourse {
+  final String? id;
+  final String title;
+
+  const MenuCourse({this.id, this.title = ''});
+
+  /// Chiave per chi prepara la portata (id della ricetta, o "~nome" per un piatto scritto a mano).
+  String get key => id ?? '~$title';
+
+  /// Titolo da mostrare: quello della ricetta se c'è ancora, altrimenti quello salvato.
+  String titleWith(Recipe? r) => r != null ? r.displayTitle : (title.isEmpty ? tr('plan.gone') : title);
+
+  Map<String, dynamic> toJson() => {if (id != null) 'id': id, 'title': title};
+
+  static MenuCourse? fromJson(Map<String, dynamic> j) {
+    final id = _optStr(j['id']);
+    final t = _str(j['title']).trim();
+    if ((id == null || id.isEmpty) && t.isEmpty) return null;
+    return MenuCourse(id: id == null || id.isEmpty ? null : id, title: t.length > 120 ? t.substring(0, 120) : t);
+  }
+}
+
 class Recipe {
   String id;
   RecipeCategory category;
@@ -104,8 +128,13 @@ class Recipe {
   List<RecipeStep> steps;
   String tips;
 
-  /// Per i "Menù completi": le ricette che compongono il menù.
-  List<String> courses;
+  /// Per i "Menù completi": le portate, ognuna una ricetta del ricettario o solo il nome di un piatto.
+  List<MenuCourse> menuCourses;
+
+  /// Id delle ricette del menù (le portate scritte solo a nome non ci sono).
+  List<String> get courses => [for (final c in menuCourses) if (c.id != null) c.id!];
+
+  set courses(List<String> ids) => menuCourses = [for (final id in ids) if (id.isNotEmpty) MenuCourse(id: id)];
 
   int updatedAt;
   String updatedBy;
@@ -131,6 +160,7 @@ class Recipe {
     List<Ingredient>? ingredients,
     List<RecipeStep>? steps,
     this.tips = '',
+    List<MenuCourse>? menuCourses,
     List<String>? courses,
     int? updatedAt,
     this.updatedBy = '',
@@ -143,7 +173,7 @@ class Recipe {
   })  : id = id ?? newId(),
         ingredients = ingredients ?? [],
         steps = steps ?? [],
-        courses = courses ?? [],
+        menuCourses = menuCourses ?? [for (final id in courses ?? const <String>[]) if (id.isNotEmpty) MenuCourse(id: id)],
         updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
   String get displayTitle => title.trim().isEmpty ? tr('recipe.untitled') : title.trim();
@@ -179,7 +209,9 @@ class Recipe {
         'ingredients': ingredients.map((i) => i.toJson()).toList(),
         'steps': steps.map((s) => s.toJson()).toList(),
         'tips': tips,
+        // "courses" (solo id) resta per le versioni precedenti dell'app; "menu" ha anche i nomi.
         'courses': courses,
+        'menu': [for (final c in menuCourses) c.toJson()],
         'updatedAt': updatedAt,
         'updatedBy': updatedBy,
         'updatedByUid': updatedByUid,
@@ -204,7 +236,9 @@ class Recipe {
         ingredients: _maps(j['ingredients']).map(Ingredient.fromJson).toList(),
         steps: _maps(j['steps']).map(RecipeStep.fromJson).toList(),
         tips: _str(j['tips']),
-        courses: _strings(j['courses']),
+        menuCourses: j['menu'] is List
+            ? _maps(j['menu']).map(MenuCourse.fromJson).whereType<MenuCourse>().toList()
+            : [for (final id in _strings(j['courses'])) if (id.isNotEmpty) MenuCourse(id: id)],
         updatedAt: _int(j['updatedAt']),
         updatedBy: _str(j['updatedBy']),
         updatedByUid: _str(j['updatedByUid']),

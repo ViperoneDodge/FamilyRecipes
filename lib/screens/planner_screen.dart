@@ -284,9 +284,7 @@ class _EntrySheet extends StatelessWidget {
         final e = list[index];
         final r = appState.recipeById(e.recipeId);
         if (r == null) return const SizedBox.shrink();
-        final courses = r.category == RecipeCategory.menu
-            ? r.courses.map(appState.recipeById).whereType<Recipe>().where((c) => c.category != RecipeCategory.menu).toList()
-            : <Recipe>[];
+        final courses = r.category == RecipeCategory.menu ? r.menuCourses : const <MenuCourse>[];
         final scheme = Theme.of(context).colorScheme;
         Widget who(String id, String title, {String inherited = ''}) {
           final name = e.cookOf(id);
@@ -345,7 +343,7 @@ class _EntrySheet extends StatelessWidget {
                 who(r.id, tr('plan.cookTitle'))
               else ...[
                 who(r.id, tr('plan.wholeMenu')),
-                for (final c in courses) who(c.id, c.displayTitle, inherited: e.cookOf(r.id)),
+                for (final c in courses) who(c.key, c.titleWith(appState.courseRecipe(c)), inherited: e.cookOf(r.id)),
               ],
             ]),
           ),
@@ -497,7 +495,8 @@ String cookLabel(String? cook) =>
     cook == null ? tr('shop.all') : (cook.isEmpty ? tr('shop.unassigned') : cook);
 
 /// Un solo pulsante "Esporta": poi si sceglie il formato (PDF o Excel).
-Future<void> exportWeek(BuildContext context, DateTime start, {bool includePlan = true, String? cook}) async {
+Future<void> exportWeek(BuildContext context, DateTime start,
+    {bool includePlan = true, String? cook, bool split = false}) async {
   final format = await showModalBottomSheet<String>(
     context: context,
     builder: (ctx) => SafeArea(
@@ -524,15 +523,19 @@ Future<void> exportWeek(BuildContext context, DateTime start, {bool includePlan 
   );
   if (!context.mounted || format == null) return;
   format == 'pdf'
-      ? await _sharePdf(context, start, includePlan: includePlan, cook: cook)
+      ? await _sharePdf(context, start, includePlan: includePlan, cook: cook, split: split)
       : await _shareExcel(context, start, cook: cook);
 }
 
 const String _xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-Future<void> _sharePdf(BuildContext context, DateTime start, {bool includePlan = true, String? cook}) async {
+Future<void> _sharePdf(BuildContext context, DateTime start,
+    {bool includePlan = true, String? cook, bool split = false}) async {
   showSnack(context, tr('pdf.creating'));
   final title = cook == null ? weekTitle(start) : '${weekTitle(start)} · ${cookLabel(cook)}';
+  final cooks = cook == null ? _cooks(start) : const <String>[];
+  // Menù diviso tra più persone: la spesa è divisa per persona (anche nel PDF della settimana).
+  final perCook = cooks.isNotEmpty && (split || includePlan);
   try {
     final bytes = await PdfExport.buildWeek(
       title: title,
@@ -540,15 +543,11 @@ Future<void> _sharePdf(BuildContext context, DateTime start, {bool includePlan =
       meals: appState.plan.meals,
       plan: appState.plan,
       byId: appState.recipeById,
-      shopping: _shopping(start, cook: cook),
+      shopping: perCook ? null : _shopping(start, cook: cook),
       includePlan: includePlan,
-      byCook: includePlan && cook == null
-          ? {
-              for (final c in _cooks(start)) c: _shopping(start, cook: c),
-              if (_cooks(start).isNotEmpty) '': _shopping(start, cook: ''),
-            }
-          : const {},
+      byCook: perCook ? {for (final c in [...cooks, '']) c: _shopping(start, cook: c)} : const {},
       cookLabel: cookLabel,
+      menuRows: cook == null ? ShoppingList.menuRows(_weekEntries(start), appState.recipeById) : const [],
     );
     if (!context.mounted) return;
     final name = includePlan ? tr('plan.title') : tr('shop.title');
@@ -605,27 +604,39 @@ class ShoppingScreen extends StatefulWidget {
 class _ShoppingScreenState extends State<ShoppingScreen> {
   final Set<String> _done = {};
 
-  /// Lista di chi (null = tutti; '' = quello che non prepara ancora nessuno).
-  String? _cook;
+  /// Cosa si vede: null = divisa per persona (se il menù è diviso) o tutta insieme; [_together] = tutto
+  /// sommato; un nome (o '' = senza nome) = la lista di quella persona.
+  String? _sel;
+  static const String _together = '\u0000all';
 
   @override
   Widget build(BuildContext context) {
     final cooks = _cooks(widget.start);
-    if (_cook != null && _cook!.isNotEmpty && !cooks.contains(_cook)) _cook = null;
-    final items = _shopping(widget.start, cook: _cook);
+    if (_sel != null && _sel != _together && _sel!.isNotEmpty && !cooks.contains(_sel)) _sel = null;
+    final split = cooks.isNotEmpty && _sel == null;
+    final single = _sel == null || _sel == _together ? null : _sel;
+    // Gruppi da mostrare: (persona o null per tutti, voci).
+    final groups = <(String?, List<ShoppingItem>)>[
+      if (split)
+        for (final c in [...cooks, '']) (c, _shopping(widget.start, cook: c))
+      else
+        (single, _shopping(widget.start, cook: single)),
+    ]..removeWhere((g) => split && g.$2.isEmpty);
+    final empty = groups.every((g) => g.$2.isEmpty);
     final scheme = Theme.of(context).colorScheme;
+    final nb = NotebookColors.of(context);
     return TableclothBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(title: Text(tr('shop.title'))),
         // Esportazione sempre in vista, in basso.
-        bottomNavigationBar: items.isEmpty
+        bottomNavigationBar: empty
             ? null
             : SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
                   child: FilledButton.icon(
-                    onPressed: () => exportWeek(context, widget.start, includePlan: false, cook: _cook),
+                    onPressed: () => exportWeek(context, widget.start, includePlan: false, cook: single, split: split),
                     icon: const Icon(Icons.ios_share),
                     label: Text(tr('shop.export')),
                   ),
@@ -639,34 +650,49 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
-                  for (final c in <String?>[null, ...cooks, ''])
+                  for (final c in <String?>[null, _together, ...cooks, ''])
                     ChoiceChip(
-                      avatar: c == null ? null : const Icon(Icons.person_outline, size: 18),
-                      label: Text(cookLabel(c)),
-                      selected: _cook == c,
-                      onSelected: (_) => setState(() => _cook = c),
+                      avatar: c == null
+                          ? const Icon(Icons.groups_outlined, size: 18)
+                          : (c == _together ? null : const Icon(Icons.person_outline, size: 18)),
+                      label: Text(c == null ? tr('shop.split') : (c == _together ? tr('shop.together') : cookLabel(c))),
+                      selected: _sel == c,
+                      onSelected: (_) => setState(() => _sel = c),
                     ),
                 ]),
               ),
             const SizedBox(height: 6),
-            if (items.isEmpty) EmptyState(icon: Icons.shopping_cart_outlined, title: tr('shop.empty'), hint: tr('shop.emptyHint')),
-            for (final i in items)
-              CheckboxListTile(
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _done.contains(i.name),
-                onChanged: (v) => setState(() => v == true ? _done.add(i.name) : _done.remove(i.name)),
-                title: Text(i.name,
-                    style: TextStyle(
-                        decoration: _done.contains(i.name) ? TextDecoration.lineThrough : null,
-                        fontWeight: FontWeight.w600)),
-                subtitle: Text(i.recipes.join(', '), maxLines: i.pantry ? 6 : 2, overflow: TextOverflow.ellipsis),
-                secondary: i.pantry
-                    ? Icon(Icons.kitchen_outlined, color: scheme.onSurfaceVariant)
-                    : Text(i.amountText, style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
+            if (empty) EmptyState(icon: Icons.shopping_cart_outlined, title: tr('shop.empty'), hint: tr('shop.emptyHint')),
+            for (final g in groups) ...[
+              if (split)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 2),
+                  child: Row(children: [
+                    Icon(Icons.person_outline, color: nb.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(tr('shop.forCook', {'name': cookLabel(g.$1)}),
+                          style: TextStyle(fontFamily: handFont, fontSize: 22, color: nb.accent)),
+                    ),
+                  ]),
+                ),
+              for (final i in g.$2) _item(i, '${g.$1}|${i.name}', scheme),
+            ],
           ]),
         ),
       ),
     );
   }
+
+  Widget _item(ShoppingItem i, String key, ColorScheme scheme) => CheckboxListTile(
+        controlAffinity: ListTileControlAffinity.leading,
+        value: _done.contains(key),
+        onChanged: (v) => setState(() => v == true ? _done.add(key) : _done.remove(key)),
+        title: Text(i.name,
+            style: TextStyle(decoration: _done.contains(key) ? TextDecoration.lineThrough : null, fontWeight: FontWeight.w600)),
+        subtitle: Text(i.recipes.join(', '), maxLines: i.pantry ? 6 : 2, overflow: TextOverflow.ellipsis),
+        secondary: i.pantry
+            ? Icon(Icons.kitchen_outlined, color: scheme.onSurfaceVariant)
+            : Text(i.amountText, style: const TextStyle(fontWeight: FontWeight.w700)),
+      );
 }

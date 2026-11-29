@@ -258,7 +258,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> with SingleTick
   Widget _body(BuildContext context, Recipe r) {
     final nb = NotebookColors.of(context);
     final ink = _ink(nb);
-    final courses = r.courses.map(appState.recipeById).whereType<Recipe>().toList();
+    final courses = r.category == RecipeCategory.menu ? r.menuCourses : const <MenuCourse>[];
     final cover = r.coverPhoto;
     final intro = r.intro.trim();
     final tips = r.tips.trim();
@@ -295,14 +295,24 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> with SingleTick
           const SizedBox(height: 12),
           Text(intro, style: ink),
         ],
-        if (r.category == RecipeCategory.menu && courses.isNotEmpty) ...[
+        if (courses.isNotEmpty) ...[
           HandHeader(tr('recipe.courses'), icon: Icons.restaurant_menu),
           for (final c in courses)
-            RecipeCard(
-              recipe: c,
-              onTap: () =>
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: c.id))),
-            ),
+            if (appState.courseRecipe(c) case final cr?)
+              RecipeCard(
+                recipe: cr,
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: cr.id))),
+              )
+            else
+              // Piatto scritto solo a nome (o ricetta che qui non si vede).
+              Card(
+                margin: const EdgeInsets.symmetric(vertical: 3),
+                child: ListTile(
+                  leading: const Icon(Icons.restaurant_outlined),
+                  title: Text(c.titleWith(null)),
+                ),
+              ),
         ],
         if (r.ingredients.isNotEmpty) ...[
           HandHeader(tr('recipe.ingredients'), icon: Icons.shopping_basket_outlined),

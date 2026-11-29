@@ -275,6 +275,15 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
   persona. Corretto anche un difetto: un menù nel piano non portava nessun ingrediente nella spesa, ora le
   portate entrano con le porzioni del pasto. Nomi salvati nel piano (`PlanEntry.cooks`, anche nei backup).
   Test: `test/menu_diviso_test.dart`, `test/planner_screen_test.dart`.
+- [x] **Portate dei menù da tutte le ricette o a nome** (segnalato sull'APK di prova: non si riusciva a
+  scegliere il piatto, perché l'elenco mostrava solo le ricette dello stesso ricettario). Ora si cerca tra
+  tutte le ricette che si possono aprire, di ogni categoria e ricettario, oppure si scrive solo il nome del
+  piatto (`MenuCourse`; nel JSON `menu` con id e titolo, `courses` con i soli id resta per le versioni
+  precedenti). Chi non vede la ricetta di un altro ricettario ne vede il titolo.
+- [x] **Modulo dei menù** nel PDF (settimana e lista della spesa) e nell'Excel: data, pasto, menù, portata e
+  chi prepara, senza ingredienti.
+- [x] **Spesa divisa per persona** quando il menù è diviso: in app (scelta *Per persona*, *Tutti insieme* o un
+  nome), nel PDF (una pagina per persona) e nell'Excel (un foglio per persona).
 - [x] Schede store: scelta la proposta D, «FamilyRecipes: Menù di Casa» (`STORE.md`, `STORE-PROPOSTE.md`).
 
 - [ ] iPhone: avvisi dei gruppi ad app chiusa (servizio push su Firebase), Condividi da Safari, piano B per

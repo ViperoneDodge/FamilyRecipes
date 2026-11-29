@@ -169,8 +169,15 @@ class ExcelForm {
       return s;
     }
 
+    final menus = ShoppingList.menuRows(plan, byId);
     return Xlsx.write([
       _planSheet(plan, byId),
+      // Modulo dei menù: solo date, titoli e persone.
+      if (menus.isNotEmpty && cook == null)
+        XlsxSheet(unique(tr('xls.menu')), [
+          [tr('xls.day'), tr('xls.meal'), tr('xls.menu'), tr('recipe.servings'), tr('xls.course'), tr('plan.cooks')],
+          for (final r in menus) [r.day, mealLabel(r.meal), r.menu, r.servings, r.course, r.cook.isEmpty ? label('') : r.cook],
+        ], widths: const [14, 16, 28, 10, 30, 22]),
       sheet(unique(cook == null ? tr('shop.title') : label(cook)), shop(cook)),
       for (final c in [...cooks, if (cooks.isNotEmpty) ''])
         if (shop(c).isNotEmpty) sheet(unique(label(c)), shop(c)),

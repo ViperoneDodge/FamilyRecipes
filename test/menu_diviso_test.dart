@@ -61,4 +61,35 @@ void main() {
     // Vecchi piani senza "cooks" e valori sbagliati.
     expect(PlanEntry.fromJson({'recipe': 'x', 'servings': 2, 'cooks': {'a': 3, 'b': 'Bea'}})!.cooks, {'b': 'Bea'});
   });
+
+  test('portate scritte solo a nome: niente spesa, ma nel modulo dei menù con la persona', () {
+    final m = Recipe(id: 'm2', category: RecipeCategory.menu, title: 'Cena', servings: 4, menuCourses: [
+      const MenuCourse(id: 'p', title: 'Lasagne'),
+      const MenuCourse(title: 'Pane di zia Rosa'),
+      const MenuCourse(id: 'di-un-altro', title: 'Arrosto della nonna'),
+    ]);
+    Recipe? look(String id) => {'p': primo, 'm2': m}[id];
+    final e = PlanEntry(recipeId: 'm2', servings: 4)..setCook('~Pane di zia Rosa', 'Rosa');
+    final plan = [(day: '2026-12-24', meal: Meal.cena, entry: e)];
+    expect(ShoppingList.cooks([e], look), ['Rosa']);
+    expect(ShoppingList.build([e], look, cook: 'Rosa'), isEmpty);
+    final rows = ShoppingList.menuRows(plan, look);
+    expect(rows.map((r) => r.course), ['Lasagne', 'Pane di zia Rosa', 'Arrosto della nonna']);
+    expect(rows.map((r) => r.cook), ['', 'Rosa', '']);
+    expect(rows.first.day, '2026-12-24');
+    expect(rows.first.menu, 'Cena');
+  });
+
+  test('menù: le portate con il nome si salvano, i vecchi menù (solo id) si leggono ancora', () {
+    final m = Recipe(id: 'm3', category: RecipeCategory.menu, menuCourses: [
+      const MenuCourse(id: 'p', title: 'Lasagne'),
+      const MenuCourse(title: 'Pane'),
+    ]);
+    final j = m.toJson();
+    expect(j['courses'], ['p']); // per le versioni precedenti
+    final back = Recipe.fromJson(j);
+    expect(back.menuCourses.map((c) => c.key), ['p', '~Pane']);
+    final old = Recipe.fromJson({'id': 'x', 'category': 'menu', 'courses': ['p', '', 'd']});
+    expect(old.menuCourses.map((c) => c.id), ['p', 'd']);
+  });
 }

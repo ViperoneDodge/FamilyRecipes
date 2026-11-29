@@ -100,12 +100,12 @@ class ShoppingList {
       if (r == null) continue;
       out.add((recipe: r, servings: e.servings, cook: e.cookOf(r.id)));
       if (r.category != RecipeCategory.menu) continue;
-      for (final id in r.courses) {
-        final c = recipeById(id);
-        // Un menù dentro un menù non si apre (non dovrebbe esserci, e si eviterebbero giri infiniti).
+      for (final mc in r.menuCourses) {
+        // Un piatto scritto solo a nome non ha ingredienti; un menù dentro un menù non si apre.
+        final c = mc.id == null ? null : recipeById(mc.id!);
         if (c == null || c.category == RecipeCategory.menu) continue;
         // Senza un nome suo, la portata la prepara chi prepara il menù.
-        final who = e.cookOf(c.id);
+        final who = e.cookOf(mc.key);
         out.add((recipe: c, servings: e.servings, cook: who.isNotEmpty ? who : e.cookOf(r.id)));
       }
     }
@@ -114,8 +114,41 @@ class ShoppingList {
 
   /// Persone che preparano qualcosa nel piano (in ordine alfabetico), per le liste divise.
   static List<String> cooks(List<PlanEntry> plan, Recipe? Function(String id) recipeById) {
-    final s = {for (final p in parts(plan, recipeById)) if (p.cook.isNotEmpty) p.cook};
+    final s = {
+      for (final p in parts(plan, recipeById)) if (p.cook.isNotEmpty) p.cook,
+      // Anche chi prepara solo piatti scritti a nome (senza ingredienti).
+      for (final e in plan)
+        if (recipeById(e.recipeId) case final r? when r.category == RecipeCategory.menu)
+          for (final c in r.menuCourses)
+            if (c.id == null && e.cookOf(c.key).isNotEmpty) e.cookOf(c.key),
+    };
     return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  /// Modulo dei menù: per ogni menù del piano, data, pasto, portate e chi le prepara (senza ingredienti).
+  static List<({String day, Meal meal, String menu, int servings, String course, String cook})> menuRows(
+      List<({String day, Meal meal, PlanEntry entry})> plan, Recipe? Function(String id) recipeById) {
+    final out = <({String day, Meal meal, String menu, int servings, String course, String cook})>[];
+    for (final p in plan) {
+      final r = recipeById(p.entry.recipeId);
+      if (r == null || r.category != RecipeCategory.menu) continue;
+      final menuCook = p.entry.cookOf(r.id);
+      if (r.menuCourses.isEmpty) {
+        out.add((day: p.day, meal: p.meal, menu: r.displayTitle, servings: p.entry.servings, course: '', cook: menuCook));
+      }
+      for (final c in r.menuCourses) {
+        final who = p.entry.cookOf(c.key);
+        out.add((
+          day: p.day,
+          meal: p.meal,
+          menu: r.displayTitle,
+          servings: p.entry.servings,
+          course: c.titleWith(c.id == null ? null : recipeById(c.id!)),
+          cook: who.isNotEmpty ? who : menuCook,
+        ));
+      }
+    }
+    return out;
   }
 
   /// [plan]: le voci della settimana; [recipeById]: le ricette (quelle che non ci sono più si saltano).

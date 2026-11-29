@@ -243,11 +243,17 @@ class AppState extends ChangeNotifier {
 
   Recipe? recipeById(String id) => data.recipes.where((r) => r.id == id && !r.deleted).firstOrNull;
 
-  /// Ricette che si possono inserire in un menù dello stesso ricettario.
-  List<Recipe> menuCandidates(Recipe menu) => sortedForList(recipes.where((r) =>
-      r.id != menu.id &&
-      r.category != RecipeCategory.menu &&
-      (isPersonal(menu) ? isPersonal(r) || isMine(r) : r.bookId == menu.bookId)));
+  /// Ricette che si possono mettere in un menù: tutte quelle che si possono aprire, di ogni categoria e
+  /// ricettario (non altri menù). Chi non vede una ricetta di un altro ricettario ne vede il titolo.
+  List<Recipe> menuCandidates(Recipe menu) =>
+      sortedForList(recipes.where((r) => r.id != menu.id && r.category != RecipeCategory.menu && !r.deleted && canOpen(r)));
+
+  /// Ricetta di una portata del menù, se c'è ancora e si può aprire.
+  Recipe? courseRecipe(MenuCourse c) {
+    if (c.id == null) return null;
+    final r = recipeById(c.id!);
+    return r == null || r.deleted || r.category == RecipeCategory.menu || !canOpen(r) ? null : r;
+  }
 
   // ---- Avvio, accesso, uscita ----
 
@@ -511,8 +517,7 @@ class AppState extends ChangeNotifier {
       ..bookId = bookId
       ..createdBy = ''
       ..createdByName = ''
-      ..createdAt = 0
-      ..courses = [];
+      ..createdAt = 0;
     final map = <String, String>{};
     Future<String?> clone(String? p) async {
       if (p == null || p.isEmpty) return null;

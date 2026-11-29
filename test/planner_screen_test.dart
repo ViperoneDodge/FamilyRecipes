@@ -81,7 +81,9 @@ void main() {
       await t.pumpWidget(_app(ShoppingScreen(start: start)));
       await t.pump(const Duration(milliseconds: 300));
       errori.addAll(_errori(t).map((e) => 'spesa: $e'));
-      expect(find.text('Patate'), findsOneWidget);
+      // Menù diviso: la lista è divisa per persona.
+      expect(find.text('Patate'), findsWidgets);
+      expect(find.text(tr('shop.forCook', {'name': 'Gianfranco Bartolomeo'})), findsOneWidget);
       // Lista di una sola persona: solo le patate al forno.
       await t.tap(find.widgetWithText(ChoiceChip, 'Gianfranco Bartolomeo'));
       await t.pump(const Duration(milliseconds: 300));

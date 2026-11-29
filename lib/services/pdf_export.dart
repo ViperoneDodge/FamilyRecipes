@@ -149,10 +149,11 @@ class PdfExport {
     required List<Meal> meals,
     required MealPlan plan,
     required Recipe? Function(String id) byId,
-    required List<ShoppingItem> shopping,
+    required List<ShoppingItem>? shopping,
     bool includePlan = true,
     Map<String, List<ShoppingItem>> byCook = const {},
     String Function(String? cook)? cookLabel,
+    List<({String day, Meal meal, String menu, int servings, String course, String cook})> menuRows = const [],
   }) async {
     final base = await _asset('NotoSans-Regular.ttf');
     final bold = await _asset('NotoSans-Bold.ttf');
@@ -260,11 +261,71 @@ class PdfExport {
           ),
       ],
     ));
-    shoppingPage(tr('shop.title'), shopping);
+    // Modulo dei menù: solo titoli, date e persone, senza ingredienti.
+    if (menuRows.isNotEmpty) {
+      String day(String d) {
+        final t = DateTime.tryParse(d);
+        if (t == null) return d;
+        try {
+          return DateFormat('EEE d MMM', L10n.code).format(t);
+        } catch (_) {
+          return fmtDate(t);
+        }
+      }
+
+      pw.Widget cell(String t, {bool bold = false}) => pw.Padding(
+            padding: const pw.EdgeInsets.all(4),
+            child: pw.Text(t,
+                style: pw.TextStyle(fontSize: 9.5, color: _ink, fontWeight: bold ? pw.FontWeight.bold : null)),
+          );
+      doc.addPage(pw.MultiPage(
+        pageTheme: pageTheme(PdfPageFormat.a4),
+        footer: footer,
+        build: (ctx) => [
+          pw.Text(tr('plan.menuForm'), style: pw.TextStyle(font: hand, fontSize: 28, color: _accent)),
+          pw.Text(title, style: const pw.TextStyle(fontSize: 10, color: _muted)),
+          pw.SizedBox(height: 10),
+          pw.Table(
+            border: pw.TableBorder.all(color: _line, width: 0.8),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(1.3),
+              1: pw.FlexColumnWidth(1.6),
+              2: pw.FlexColumnWidth(2.6),
+              3: pw.FlexColumnWidth(1.6),
+            },
+            children: [
+              pw.TableRow(decoration: const pw.BoxDecoration(color: _line), children: [
+                cell(tr('xls.day'), bold: true),
+                cell(tr('xls.menu'), bold: true),
+                cell(tr('xls.course'), bold: true),
+                cell(tr('plan.cooks'), bold: true),
+              ]),
+              for (final (i, r) in menuRows.indexed)
+                pw.TableRow(children: [
+                  // Data, pasto e menù solo sulla prima riga di ogni menù.
+                  cell(i > 0 && menuRows[i - 1].day == r.day && menuRows[i - 1].meal == r.meal && menuRows[i - 1].menu == r.menu
+                      ? ''
+                      : '${day(r.day)}\n${mealLabel(r.meal)}'),
+                  cell(i > 0 && menuRows[i - 1].day == r.day && menuRows[i - 1].meal == r.meal && menuRows[i - 1].menu == r.menu
+                      ? ''
+                      : '${r.menu} (${r.servings})',
+                      bold: true),
+                  cell(r.course),
+                  cell(r.cook.isEmpty ? (cookLabel?.call('') ?? '') : r.cook),
+                ]),
+            ],
+          ),
+        ],
+      ));
+    }
+    if (shopping != null) shoppingPage(tr('shop.title'), shopping);
+    var pages = 0;
     for (final c in byCook.entries) {
       if (c.value.isEmpty) continue;
+      pages++;
       shoppingPage(tr('shop.forCook', {'name': cookLabel?.call(c.key) ?? c.key}), c.value);
     }
+    if (shopping == null && pages == 0) shoppingPage(tr('shop.title'), const []);
     return doc.save();
   }
 
@@ -357,12 +418,14 @@ class PdfExport {
         ),
     ];
 
-    final courses = r.courses.map((id) => lookup[id]).whereType<Recipe>().toList();
-    if (r.category == RecipeCategory.menu && courses.isNotEmpty) {
+    if (r.category == RecipeCategory.menu && r.menuCourses.isNotEmpty) {
       out.add(section(tr('recipe.courses')));
-      for (final c in courses) {
+      for (final mc in r.menuCourses) {
+        final c = mc.id == null ? null : lookup[mc.id];
+        final valid = c != null && c.id != r.id && c.category != RecipeCategory.menu;
+        if (!valid && mc.title.isEmpty) continue;
         out.add(pw.Bullet(
-          text: '${c.displayTitle}  (${categoryLabel(c.category)})',
+          text: valid ? '${c.displayTitle}  (${categoryLabel(c.category)})' : mc.title,
           style: _body,
           bulletColor: _accent,
         ));
