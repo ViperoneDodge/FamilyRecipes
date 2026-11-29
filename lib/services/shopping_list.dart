@@ -89,7 +89,37 @@ class ShoppingList {
     return null;
   }
 
+  /// Cosa si prepara davvero: un menù si apre nelle sue portate (ognuna con le porzioni del pasto e la
+  /// persona che la prepara); le altre ricette restano come sono. Gli ingredienti scritti nel menù stesso
+  /// contano anche loro, a carico di chi prepara il menù.
+  static List<({Recipe recipe, int servings, String cook})> parts(
+      List<PlanEntry> plan, Recipe? Function(String id) recipeById) {
+    final out = <({Recipe recipe, int servings, String cook})>[];
+    for (final e in plan) {
+      final r = recipeById(e.recipeId);
+      if (r == null) continue;
+      out.add((recipe: r, servings: e.servings, cook: e.cookOf(r.id)));
+      if (r.category != RecipeCategory.menu) continue;
+      for (final id in r.courses) {
+        final c = recipeById(id);
+        // Un menù dentro un menù non si apre (non dovrebbe esserci, e si eviterebbero giri infiniti).
+        if (c == null || c.category == RecipeCategory.menu) continue;
+        // Senza un nome suo, la portata la prepara chi prepara il menù.
+        final who = e.cookOf(c.id);
+        out.add((recipe: c, servings: e.servings, cook: who.isNotEmpty ? who : e.cookOf(r.id)));
+      }
+    }
+    return out;
+  }
+
+  /// Persone che preparano qualcosa nel piano (in ordine alfabetico), per le liste divise.
+  static List<String> cooks(List<PlanEntry> plan, Recipe? Function(String id) recipeById) {
+    final s = {for (final p in parts(plan, recipeById)) if (p.cook.isNotEmpty) p.cook};
+    return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
   /// [plan]: le voci della settimana; [recipeById]: le ricette (quelle che non ci sono più si saltano).
+  /// Con [cook] solo quello che prepara quella persona ('' = quello che non ha ancora nessuno).
   /// Le uova si contano insieme a tuorli e albumi (4 tuorli e 3 albumi = 4 uova; 4 uova e 3 tuorli = 7);
   /// sale, spezie, olio, aceto e acqua vanno in una sola voce [pantryLabel] da controllare.
   static List<ShoppingItem> build(
@@ -98,6 +128,7 @@ class ShoppingList {
     bool comma = true,
     String pantryLabel = 'Dispensa',
     String eggsLabel = 'Uova',
+    String? cook,
   }) {
     final pantry = <String, String>{}; // chiave → nome come scritto
     final pantryRecipes = <String>{};
@@ -112,10 +143,10 @@ class ShoppingList {
     final uses = <String, int>{};
     final order = <String>[];
 
-    for (final e in plan) {
-      final r = recipeById(e.recipeId);
-      if (r == null) continue;
-      final factor = r.servings > 0 ? e.servings / r.servings : 1.0;
+    for (final part in parts(plan, recipeById)) {
+      if (cook != null && part.cook != cook) continue;
+      final r = part.recipe;
+      final factor = r.servings > 0 ? part.servings / r.servings : 1.0;
       for (final ing in r.ingredients) {
         var name = ing.name.trim();
         var amount = ing.amount.trim();

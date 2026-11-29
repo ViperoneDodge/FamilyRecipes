@@ -1,5 +1,8 @@
 # Proposte nome e testi store (29/11/2026)
 
+> **Scelta di Gianluca: proposta D** («FamilyRecipes: Menù di Casa»). I testi definitivi sono in `STORE.md`
+> (sezione 3), con il menù diviso tra più persone; questo file resta come storico delle alternative.
+
 Bozza da approvare: **nulla è stato cambiato negli store né in `STORE.md`**.
 Motivo: dalla 1.11 l'app ha anche pianificazione dei pasti e lista della spesa, che nome e testi attuali non citano.
 

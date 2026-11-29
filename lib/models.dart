@@ -352,15 +352,38 @@ class PlanEntry {
   String recipeId;
   int servings;
 
-  PlanEntry({required this.recipeId, this.servings = 2});
+  /// Chi prepara cosa: id della ricetta (o, per un menù, di una sua portata) → nome della persona.
+  /// Serve a dividere un menù tra più persone, ognuna con la sua lista della spesa.
+  Map<String, String> cooks;
 
-  Map<String, dynamic> toJson() => {'recipe': recipeId, 'servings': servings};
+  PlanEntry({required this.recipeId, this.servings = 2, Map<String, String>? cooks}) : cooks = cooks ?? {};
+
+  /// Nome di chi prepara [id] ('' se nessuno).
+  String cookOf(String id) => cooks[id] ?? '';
+
+  void setCook(String id, String name) {
+    final n = name.trim();
+    n.isEmpty ? cooks.remove(id) : cooks[id] = n.length > 40 ? n.substring(0, 40) : n;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'recipe': recipeId,
+        'servings': servings,
+        if (cooks.isNotEmpty) 'cooks': cooks,
+      };
 
   static PlanEntry? fromJson(Map<String, dynamic> j) {
     final id = _optStr(j['recipe']);
     if (id == null || id.isEmpty) return null;
     final n = _int(j['servings']);
-    return PlanEntry(recipeId: id, servings: n < 1 ? 1 : (n > 99 ? 99 : n));
+    final e = PlanEntry(recipeId: id, servings: n < 1 ? 1 : (n > 99 ? 99 : n));
+    final c = j['cooks'];
+    if (c is Map) {
+      for (final kv in c.entries.take(50)) {
+        if (kv.key is String && kv.value is String) e.setCook(kv.key as String, kv.value as String);
+      }
+    }
+    return e;
   }
 }
 
@@ -411,6 +434,16 @@ class MealPlan {
           for (final m in Meal.values)
             for (final e in entries(planDay(from.add(Duration(days: i))), m)) (day: planDay(from.add(Duration(days: i))), meal: m, entry: e),
       ];
+
+  /// Nomi di chi prepara, usati in tutto il piano (per proporli di nuovo), in ordine alfabetico.
+  List<String> get cooks {
+    final s = <String>{
+      for (final d in days.values)
+        for (final l in d.values)
+          for (final e in l) ...e.cooks.values,
+    };
+    return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
 
   Map<String, dynamic> toJson() => {
         'extra': [for (final m in extraMeals) m.name],

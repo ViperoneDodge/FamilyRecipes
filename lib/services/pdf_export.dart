@@ -151,6 +151,8 @@ class PdfExport {
     required Recipe? Function(String id) byId,
     required List<ShoppingItem> shopping,
     bool includePlan = true,
+    Map<String, List<ShoppingItem>> byCook = const {},
+    String Function(String? cook)? cookLabel,
   }) async {
     final base = await _asset('NotoSans-Regular.ttf');
     final bold = await _asset('NotoSans-Bold.ttf');
@@ -212,7 +214,9 @@ class PdfExport {
                           if (byId(e.recipeId) case final r?)
                             pw.Padding(
                               padding: const pw.EdgeInsets.only(bottom: 3),
-                              child: pw.Text('${r.displayTitle} (${e.servings})', style: const pw.TextStyle(fontSize: 8.5, color: _ink)),
+                              child: pw.Text(
+                                  '${r.displayTitle} (${e.servings})${e.cooks.isEmpty ? '' : ' – ${{...e.cooks.values}.join(', ')}'}',
+                                  style: const pw.TextStyle(fontSize: 8.5, color: _ink)),
                             ),
                       ]),
                     ),
@@ -224,11 +228,12 @@ class PdfExport {
         ],
       ));
     }
-    doc.addPage(pw.MultiPage(
+    // Una pagina per la lista di tutti e, se il menù è diviso, una per ogni persona.
+    void shoppingPage(String heading, List<ShoppingItem> shopping) => doc.addPage(pw.MultiPage(
       pageTheme: pageTheme(PdfPageFormat.a4),
       footer: footer,
       build: (ctx) => [
-        pw.Text(tr('shop.title'), style: pw.TextStyle(font: hand, fontSize: 28, color: _accent)),
+        pw.Text(heading, style: pw.TextStyle(font: hand, fontSize: 28, color: _accent)),
         pw.Text(title, style: const pw.TextStyle(fontSize: 10, color: _muted)),
         pw.SizedBox(height: 10),
         if (shopping.isEmpty) pw.Text(tr('shop.empty'), style: _body),
@@ -255,6 +260,11 @@ class PdfExport {
           ),
       ],
     ));
+    shoppingPage(tr('shop.title'), shopping);
+    for (final c in byCook.entries) {
+      if (c.value.isEmpty) continue;
+      shoppingPage(tr('shop.forCook', {'name': cookLabel?.call(c.key) ?? c.key}), c.value);
+    }
     return doc.save();
   }
 

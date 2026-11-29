@@ -31,7 +31,7 @@ dopo la pubblicazione).
    - `UPLOAD_KEY_ALIAS` = `upload`
 
    Da lì ogni build su `main` produce anche `FamilyRecipes-vX.Y.Z.aab` nella Release.
-4. **Crea l'app** nella Play Console: nome *FamilyRecipes – Ricettario*, lingua predefinita italiano,
+4. **Crea l'app** nella Play Console: nome *FamilyRecipes: Menù di Casa*, lingua predefinita italiano,
    app gratuita. *Firma dell'app di Google Play* resta attiva (consigliato).
 5. **Accesso con Google dall'app scaricata dal Play Store**: dopo il primo caricamento vai in
    *Test e rilascio → Integrità dell'app → Firma dell'app* e copia lo **SHA-1** della *chiave di firma
@@ -73,7 +73,7 @@ dopo la pubblicazione).
    - `APPSTORE_KEY_ID` = ID chiave, `APPSTORE_ISSUER_ID` = Issuer ID (in cima alla pagina)
    - `APPSTORE_KEY_P8` = tutto il contenuto del file `.p8` (righe BEGIN/END comprese)
    - `APPLE_TEAM_ID` = Team ID (developer.apple.com → *Membership*)
-5. **Crea l'app** in App Store Connect → *App* → **+** → *Nuova app*: iOS, nome *FamilyRecipes – Ricettario*,
+5. **Crea l'app** in App Store Connect → *App* → **+** → *Nuova app*: iOS, nome *FamilyRecipes: Menù di Casa*,
    lingua principale italiano, bundle ID `it.familyrecipes.familyrecipes`, SKU `familyrecipes`.
 6. **Scheda**: testi qui sotto, screenshot `store/ios/it/` (iPhone 6,9"/6,7"; vanno bene 1290×2796),
    categoria *Cibi e bevande*, URL privacy e assistenza qui sotto, *Privacy dell'app* con le risposte qui sotto.
@@ -114,16 +114,16 @@ leggibili (le proprie) ma non modificabili.
 **Categoria**: Cibi e bevande / Food & Drink · **Prezzo**: gratuita · **Pubblicità**: no
 
 ### Italiano
-- **Nome** (max 30): FamilyRecipes – Ricettario
-- **Sottotitolo App Store** (max 30): Le ricette di casa, insieme
-- **Descrizione breve Google Play** (max 80): Il ricettario di famiglia: scrivi, fotografa e condividi le ricette di casa.
-- **Parole chiave App Store** (max 100): ricette,ricettario,cucina,famiglia,quaderno,ingredienti,dosi,menù,dolci,preferiti,gruppi,PDF
-- **Testo promozionale App Store** (max 170): Le ricette della nonna, al sicuro e condivise con tutta la famiglia. Leggile da foto, PDF o link e sfogliale come un vero quaderno.
+- **Nome** (max 30): FamilyRecipes: Menù di Casa
+- **Sottotitolo App Store** (max 30): Ricette di famiglia e spesa
+- **Descrizione breve Google Play** (max 80): Ricette di famiglia, menù della settimana e lista della spesa, tutto insieme.
+- **Parole chiave App Store** (max 100): ricettario,cucina,quaderno,ingredienti,dosi,pianificazione,settimana,pasti,lista,dispensa,dolci,PDF
+- **Testo promozionale App Store** (max 170): Le ricette della nonna, al sicuro e condivise con tutta la famiglia. Organizza la settimana e la lista della spesa si scrive da sola.
 - **Descrizione**:
 
 ```
-FamilyRecipes è il ricettario di famiglia: un quaderno degli appunti in cui raccogliere le ricette di casa,
-da scrivere e sfogliare insieme.
+FamilyRecipes è il ricettario di famiglia: raccogli le ricette di casa, decidi cosa cucinare
+durante la settimana e trova la lista della spesa già pronta.
 
 SCRIVI LE TUE RICETTE
 • Scheda completa: foto del piatto, presentazione, difficoltà, costo, tempi, dosi per persona
@@ -131,10 +131,20 @@ SCRIVI LE TUE RICETTE
 • Categorie: aperitivi, antipasti, primi, secondi, contorni, dolci, liquori, conserve e menù completi
 • Dosi ricalcolate per il numero di persone che vuoi
 
+ORGANIZZA LA SETTIMANA
+• Pranzo e cena per ogni giorno, più fino a 4 pasti extra
+• Più ricette per pasto, ognuna con le sue porzioni
+• Dividi un menù tra più persone: ognuno sa cosa preparare e ha la sua lista della spesa
+• PDF o Excel del menù settimanale da stampare o condividere
+
+LA SPESA SI SCRIVE DA SOLA
+• Lista della spesa creata dal menù, con le quantità sommate, per tutti o per ogni persona
+• Sale, pepe, spezie, olio e aceto raccolti in una voce sola
+• Uova calcolate per bene, anche quando servono solo tuorli o albumi
+
 NON RISCRIVERE NIENTE
 • Fotografa una ricetta dal quaderno o da un libro, o apri un PDF: l'app legge il testo e la compila per te
-• Incolla il link di un sito di ricette, inquadra un QR o usa «Condividi» dal browser: la ricetta arriva
-  con ingredienti, passaggi e foto, senza pubblicità
+• Incolla il link di un sito di ricette, inquadra un QR o usa «Condividi» dal browser
 • Importa un intero ricettario da file
 
 IN FAMIGLIA
@@ -143,28 +153,27 @@ IN FAMIGLIA
 • Un avviso quando qualcuno aggiunge o modifica una ricetta
 
 E POI
-• Preferiti come pagina iniziale
-• Sfoglia le ricette con un gesto, come le pagine di un quaderno
-• Schermo sempre acceso mentre cucini
-• «Suggerimento dello chef»: un'idea dal tuo ricettario, con quello che hai in frigo o da internet
+• Preferiti, sfoglia le ricette come un quaderno, schermo sempre acceso mentre cucini
+• «Suggerimento dello chef»: un'idea dal tuo ricettario o con quello che hai in frigo
 • PDF di una ricetta o di tutto il ricettario, con indice
-• Funziona anche senza internet: tutto è salvato sul telefono e si sincronizza quando torna la rete
+• Funziona anche senza internet e si sincronizza quando torna la rete
 • 36 lingue, tema chiaro e scuro, colori e fogli a scelta
 
+Alcune funzioni richiedono FamilyRecipes Pro, un acquisto una tantum senza abbonamento.
 Nessuna pubblicità, nessuna profilazione.
 ```
 
 ### English
-- **Name**: FamilyRecipes – Recipe Book
-- **App Store subtitle**: Your family recipes, together
-- **Google Play short description**: Your family recipe book: write, photograph and share the recipes you love.
-- **App Store keywords**: recipes,cookbook,recipe book,family,cooking,ingredients,meal,menu,dessert,favourites,groups,PDF
-- **App Store promotional text**: Grandma's recipes, safe and shared with the whole family. Import them from photos, PDFs or links and flip through them like a real notebook.
+- **Name**: FamilyRecipes: Home Menu
+- **App Store subtitle**: Family recipes & grocery list
+- **Google Play short description**: Family recipes, weekly meal plans and a shopping list, all in one place.
+- **App Store keywords**: recipe book,cookbook,cooking,ingredients,meal planner,weekly,dinner,shopping,pantry,PDF
+- **App Store promotional text**: Grandma's recipes, safe and shared with the whole family. Plan your week and the shopping list writes itself.
 - **Description**:
 
 ```
-FamilyRecipes is your family recipe book: a notebook to collect the recipes you grew up with,
-written and browsed together.
+FamilyRecipes is your family recipe book: collect the recipes you grew up with, plan what to cook
+this week and get your shopping list ready-made.
 
 WRITE YOUR RECIPES
 • Full recipe card: dish photo, introduction, difficulty, cost, times, servings
@@ -173,10 +182,20 @@ WRITE YOUR RECIPES
   and full menus
 • Quantities recalculated for any number of people
 
+PLAN YOUR WEEK
+• Lunch and dinner every day, plus up to 4 extra meals
+• Several recipes per meal, each with its own servings
+• Split a menu between several people: everyone knows what to cook and gets their own shopping list
+• Weekly menu as PDF or Excel, to print or share
+
+THE SHOPPING LIST WRITES ITSELF
+• Shopping list built from your meal plan, with quantities added up, for everyone or for each person
+• Salt, pepper, spices, oil and vinegar grouped in a single item
+• Eggs worked out properly, even when you only need yolks or whites
+
 NO RETYPING
 • Photograph a recipe from a notebook or book, or open a PDF: the app reads the text and fills it in
-• Paste a recipe website link, scan a QR code or use Share from the browser: the recipe arrives with
-  ingredients, steps and photos, without ads
+• Paste a recipe website link, scan a QR code or use Share from the browser
 • Import a whole recipe book from a file
 
 WITH YOUR FAMILY
@@ -185,14 +204,13 @@ WITH YOUR FAMILY
 • A notification when someone adds or edits a recipe
 
 AND MORE
-• Favourites as your start page
-• Flip through recipes with a swipe, like the pages of a notebook
-• Screen stays on while you cook
-• Chef's suggestion: an idea from your recipe book, from what's in the fridge or from the web
+• Favourites, flip through recipes like a notebook, screen stays on while you cook
+• Chef's suggestion: an idea from your recipe book or from what's in the fridge
 • PDF of a recipe or the whole recipe book, with an index
-• Works offline: everything is saved on your phone and syncs when you're back online
+• Works offline and syncs when you're back online
 • 36 languages, light and dark theme, your choice of colours and paper
 
+Some features require FamilyRecipes Pro, a one-time purchase with no subscription.
 No ads, no tracking.
 ```
 

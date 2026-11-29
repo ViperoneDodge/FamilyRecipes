@@ -93,10 +93,11 @@ class ExcelForm {
 
   static XlsxSheet _planSheet(List<({String day, Meal meal, PlanEntry entry})> plan, Recipe? Function(String) byId) =>
       XlsxSheet(tr('xls.sheetWeek'), [
-        [tr('xls.day'), tr('xls.meal'), tr('xls.recipeTitle'), tr('recipe.servings')],
+        [tr('xls.day'), tr('xls.meal'), tr('xls.recipeTitle'), tr('recipe.servings'), tr('plan.cooks')],
         for (final p in plan)
-          if (byId(p.entry.recipeId) case final r?) [p.day, mealLabel(p.meal), r.displayTitle, p.entry.servings],
-      ], widths: const [14, 16, 34, 10]);
+          if (byId(p.entry.recipeId) case final r?)
+            [p.day, mealLabel(p.meal), r.displayTitle, p.entry.servings, {...p.entry.cooks.values}.join(', ')],
+      ], widths: const [14, 16, 34, 10, 24]);
 
   static XlsxSheet _valuesSheet() {
     final cols = <List<String>>[
@@ -146,15 +147,33 @@ class ExcelForm {
     List<({String day, Meal meal, PlanEntry entry})> plan,
     Recipe? Function(String id) byId, {
     bool comma = true,
+    String? cook,
+    String Function(String? cook)? cookLabel,
   }) {
-    final shopping = ShoppingList.build([for (final p in plan) p.entry], byId,
-        comma: comma, pantryLabel: tr('shop.pantry'), eggsLabel: tr('shop.eggs'));
+    final entries = [for (final p in plan) p.entry];
+    List<ShoppingItem> shop(String? who) => ShoppingList.build(entries, byId,
+        comma: comma, pantryLabel: tr('shop.pantry'), eggsLabel: tr('shop.eggs'), cook: who);
+    XlsxSheet sheet(String name, List<ShoppingItem> items) => XlsxSheet(name, [
+          [tr('xls.ingredient'), tr('xls.amount'), tr('shop.usedIn')],
+          for (final i in items) [i.name, i.amountText, i.recipes.join(', ')],
+        ], widths: const [28, 22, 50]);
+    String label(String? c) => cookLabel?.call(c) ?? c ?? '';
+    // Menù diviso tra più persone: oltre alla lista di tutti, un foglio per persona.
+    final cooks = cook == null ? ShoppingList.cooks(entries, byId) : const <String>[];
+    final names = <String>{};
+    String unique(String n) {
+      var s = n.length > 31 ? n.substring(0, 31) : n;
+      for (var i = 2; !names.add(s.toLowerCase()); i++) {
+        s = '${n.length > 28 ? n.substring(0, 28) : n} $i';
+      }
+      return s;
+    }
+
     return Xlsx.write([
       _planSheet(plan, byId),
-      XlsxSheet(tr('shop.title'), [
-        [tr('xls.ingredient'), tr('xls.amount'), tr('shop.usedIn')],
-        for (final i in shopping) [i.name, i.amountText, i.recipes.join(', ')],
-      ], widths: const [28, 22, 50]),
+      sheet(unique(cook == null ? tr('shop.title') : label(cook)), shop(cook)),
+      for (final c in [...cooks, if (cooks.isNotEmpty) ''])
+        if (shop(c).isNotEmpty) sheet(unique(label(c)), shop(c)),
     ]);
   }
 

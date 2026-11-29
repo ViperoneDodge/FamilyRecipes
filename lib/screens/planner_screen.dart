@@ -180,13 +180,19 @@ class _PlannerTabState extends State<PlannerTab> {
 
   Widget _entryChip(BuildContext context, String day, Meal meal, int i, PlanEntry e) {
     final r = appState.recipeById(e.recipeId);
+    final who = cooksText(e);
     return InputChip(
-      label: Text('${r?.displayTitle ?? tr('plan.gone')} · ${trn('plan.portions', e.servings)}',
+      label: Text(
+          '${r?.displayTitle ?? tr('plan.gone')} · ${trn('plan.portions', e.servings)}${who.isEmpty ? '' : ' · $who'}',
           overflow: TextOverflow.ellipsis),
-      onPressed: () async {
-        final n = await askServings(context, e.servings);
-        if (n != null) await appState.planSetServings(day, meal, i, n);
-      },
+      avatar: who.isEmpty ? null : const Icon(Icons.person_outline, size: 18),
+      onPressed: r == null || _locked
+          ? null
+          : () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => _EntrySheet(day: day, meal: meal, index: i),
+              ),
       onDeleted: () => appState.planRemove(day, meal, i),
       deleteButtonTooltipMessage: tr('common.delete'),
     );
@@ -256,6 +262,128 @@ class _PlannerTabState extends State<PlannerTab> {
       if (context.mounted) showSnack(context, tr('import.badFile'));
     }
   }
+}
+
+/// Nomi di chi prepara qualcosa nella voce, senza ripetizioni ("Anna, Marco").
+String cooksText(PlanEntry e) => {...e.cooks.values}.join(', ');
+
+/// Voce del piano: porzioni e chi prepara cosa (per un menù, portata per portata).
+class _EntrySheet extends StatelessWidget {
+  final String day;
+  final Meal meal;
+  final int index;
+  const _EntrySheet({required this.day, required this.meal, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final list = appState.plan.entries(day, meal);
+        if (index >= list.length) return const SizedBox.shrink();
+        final e = list[index];
+        final r = appState.recipeById(e.recipeId);
+        if (r == null) return const SizedBox.shrink();
+        final courses = r.category == RecipeCategory.menu
+            ? r.courses.map(appState.recipeById).whereType<Recipe>().where((c) => c.category != RecipeCategory.menu).toList()
+            : <Recipe>[];
+        final scheme = Theme.of(context).colorScheme;
+        Widget who(String id, String title, {String inherited = ''}) {
+          final name = e.cookOf(id);
+          return ListTile(
+            dense: true,
+            leading: const Icon(Icons.person_outline),
+            title: Text(title),
+            trailing: Text(
+              name.isNotEmpty ? name : (inherited.isNotEmpty ? inherited : tr('plan.cookNone')),
+              style: TextStyle(
+                fontWeight: name.isNotEmpty ? FontWeight.w700 : FontWeight.normal,
+                color: name.isNotEmpty ? null : scheme.onSurfaceVariant,
+              ),
+            ),
+            onTap: () async {
+              final n = await askCook(context, name);
+              if (n != null) await appState.planSetCook(day, meal, index, id, n);
+            },
+          );
+        }
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(r.displayTitle, style: const TextStyle(fontFamily: handFont, fontSize: 24)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: Text(tr('plan.portionsTitle')),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    onPressed: e.servings > 1 ? () => appState.planSetServings(day, meal, index, e.servings - 1) : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  Text('${e.servings}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  IconButton(
+                    onPressed: e.servings < 99 ? () => appState.planSetServings(day, meal, index, e.servings + 1) : null,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ]),
+              ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(tr('plan.cooks'), style: TextStyle(fontWeight: FontWeight.w700, color: NotebookColors.of(context).accent)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                child: Text(tr(courses.isEmpty ? 'plan.cookInfo' : 'plan.cooksInfo'),
+                    style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+              ),
+              if (courses.isEmpty)
+                who(r.id, tr('plan.cookTitle'))
+              else ...[
+                who(r.id, tr('plan.wholeMenu')),
+                for (final c in courses) who(c.id, c.displayTitle, inherited: e.cookOf(r.id)),
+              ],
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Nome di chi prepara: si scrive o si sceglie tra quelli già usati. '' = nessuno; null = annullato.
+Future<String?> askCook(BuildContext context, String initial) {
+  final c = TextEditingController(text: initial);
+  final known = appState.plan.cooks;
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('plan.cookTitle')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        TextField(
+          controller: c,
+          autofocus: known.isEmpty,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: tr('plan.cookHint')),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        if (known.isNotEmpty)
+          Wrap(spacing: 6, runSpacing: 4, children: [
+            for (final n in known) ActionChip(label: Text(n), onPressed: () => Navigator.pop(ctx, n)),
+          ]),
+      ]),
+      actions: [
+        if (initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, ''), child: Text(tr('plan.cookNone'))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('common.ok'))),
+      ],
+    ),
+  );
 }
 
 /// Elenco delle ricette (apribili) con la ricerca, per scegliere quella del pasto.
@@ -353,16 +481,23 @@ Future<int?> askServings(BuildContext context, int initial) {
   );
 }
 
-List<ShoppingItem> _shopping(DateTime start) => ShoppingList.build(
+List<ShoppingItem> _shopping(DateTime start, {String? cook}) => ShoppingList.build(
       [for (final e in _weekEntries(start)) e.entry],
       appState.recipeById,
       comma: _comma,
       pantryLabel: tr('shop.pantry'),
       eggsLabel: tr('shop.eggs'),
+      cook: cook,
     );
 
+List<String> _cooks(DateTime start) => ShoppingList.cooks([for (final e in _weekEntries(start)) e.entry], appState.recipeById);
+
+/// Nome della lista per [cook]: null = tutti, '' = la parte che non prepara ancora nessuno.
+String cookLabel(String? cook) =>
+    cook == null ? tr('shop.all') : (cook.isEmpty ? tr('shop.unassigned') : cook);
+
 /// Un solo pulsante "Esporta": poi si sceglie il formato (PDF o Excel).
-Future<void> exportWeek(BuildContext context, DateTime start, {bool includePlan = true}) async {
+Future<void> exportWeek(BuildContext context, DateTime start, {bool includePlan = true, String? cook}) async {
   final format = await showModalBottomSheet<String>(
     context: context,
     builder: (ctx) => SafeArea(
@@ -388,34 +523,46 @@ Future<void> exportWeek(BuildContext context, DateTime start, {bool includePlan 
     ),
   );
   if (!context.mounted || format == null) return;
-  format == 'pdf' ? await _sharePdf(context, start, includePlan: includePlan) : await _shareExcel(context, start);
+  format == 'pdf'
+      ? await _sharePdf(context, start, includePlan: includePlan, cook: cook)
+      : await _shareExcel(context, start, cook: cook);
 }
 
 const String _xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-Future<void> _sharePdf(BuildContext context, DateTime start, {bool includePlan = true}) async {
+Future<void> _sharePdf(BuildContext context, DateTime start, {bool includePlan = true, String? cook}) async {
   showSnack(context, tr('pdf.creating'));
+  final title = cook == null ? weekTitle(start) : '${weekTitle(start)} · ${cookLabel(cook)}';
   try {
     final bytes = await PdfExport.buildWeek(
-      title: weekTitle(start),
+      title: title,
       start: start,
       meals: appState.plan.meals,
       plan: appState.plan,
       byId: appState.recipeById,
-      shopping: _shopping(start),
+      shopping: _shopping(start, cook: cook),
       includePlan: includePlan,
+      byCook: includePlan && cook == null
+          ? {
+              for (final c in _cooks(start)) c: _shopping(start, cook: c),
+              if (_cooks(start).isNotEmpty) '': _shopping(start, cook: ''),
+            }
+          : const {},
+      cookLabel: cookLabel,
     );
     if (!context.mounted) return;
-    await saveThenOfferShare(context, bytes,
-        PdfExport.fileName(includePlan ? tr('plan.title') : tr('shop.title')), 'application/pdf', weekTitle(start));
+    final name = includePlan ? tr('plan.title') : tr('shop.title');
+    await saveThenOfferShare(context, bytes, PdfExport.fileName(cook == null ? name : '$name ${cookLabel(cook)}'),
+        'application/pdf', title);
   } catch (e) {
     if (context.mounted) showSnack(context, tr('pdf.error', {'error': e}));
   }
 }
 
-Future<void> _shareExcel(BuildContext context, DateTime start) async {
+Future<void> _shareExcel(BuildContext context, DateTime start, {String? cook}) async {
   try {
-    final bytes = ExcelForm.exportWeek(_weekEntries(start), appState.recipeById, comma: _comma);
+    final bytes = ExcelForm.exportWeek(_weekEntries(start), appState.recipeById,
+        comma: _comma, cook: cook, cookLabel: cookLabel);
     await saveThenOfferShare(context, bytes, 'FamilyRecipes-${planDay(start)}.xlsx', _xlsxMime, weekTitle(start));
   } catch (_) {
     if (context.mounted) showSnack(context, tr('export.failed'));
@@ -458,9 +605,14 @@ class ShoppingScreen extends StatefulWidget {
 class _ShoppingScreenState extends State<ShoppingScreen> {
   final Set<String> _done = {};
 
+  /// Lista di chi (null = tutti; '' = quello che non prepara ancora nessuno).
+  String? _cook;
+
   @override
   Widget build(BuildContext context) {
-    final items = _shopping(widget.start);
+    final cooks = _cooks(widget.start);
+    if (_cook != null && _cook!.isNotEmpty && !cooks.contains(_cook)) _cook = null;
+    final items = _shopping(widget.start, cook: _cook);
     final scheme = Theme.of(context).colorScheme;
     return TableclothBackground(
       child: Scaffold(
@@ -473,7 +625,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
                   child: FilledButton.icon(
-                    onPressed: () => exportWeek(context, widget.start, includePlan: false),
+                    onPressed: () => exportWeek(context, widget.start, includePlan: false, cook: _cook),
                     icon: const Icon(Icons.ios_share),
                     label: Text(tr('shop.export')),
                   ),
@@ -483,6 +635,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
           child: ListView(padding: const EdgeInsets.fromLTRB(4, 8, 10, 24), children: [
             Text(weekTitle(widget.start),
                 textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
+            if (cooks.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
+                  for (final c in <String?>[null, ...cooks, ''])
+                    ChoiceChip(
+                      avatar: c == null ? null : const Icon(Icons.person_outline, size: 18),
+                      label: Text(cookLabel(c)),
+                      selected: _cook == c,
+                      onSelected: (_) => setState(() => _cook = c),
+                    ),
+                ]),
+              ),
             const SizedBox(height: 6),
             if (items.isEmpty) EmptyState(icon: Icons.shopping_cart_outlined, title: tr('shop.empty'), hint: tr('shop.emptyHint')),
             for (final i in items)

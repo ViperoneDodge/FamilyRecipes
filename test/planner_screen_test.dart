@@ -43,7 +43,8 @@ void main() {
     Ingredient(name: 'Pasta mista', amount: '320 g'),
   ]);
   final pf = Recipe(id: 'pf', title: 'Patate al forno', servings: 2, ingredients: [Ingredient(name: 'patate', amount: '1 kg')]);
-  appState = statoFinto(ricette: [pp, pf])..purchasedPro = true;
+  final menu = Recipe(id: 'mm', category: RecipeCategory.menu, title: 'Pranzo della domenica', servings: 4, courses: ['pp', 'pf']);
+  appState = statoFinto(ricette: [pp, pf, menu])..purchasedPro = true;
   setUpAll(caricaCaratteriVeri);
 
   for (final lingua in L10n.available) {
@@ -56,6 +57,9 @@ void main() {
         appState.plan.add(planDay(start), m, PlanEntry(recipeId: 'pp', servings: 12));
       }
       appState.plan.add(planDay(start.add(const Duration(days: 2))), Meal.cena, PlanEntry(recipeId: 'pf', servings: 4));
+      // Menù diviso tra due persone (nomi lunghi).
+      appState.plan.add(planDay(start), Meal.pranzo,
+          PlanEntry(recipeId: 'mm', servings: 8)..setCook('mm', 'Maria Antonietta')..setCook('pf', 'Gianfranco Bartolomeo'));
       t.view.physicalSize = const Size(320, 640);
       t.view.devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -65,10 +69,25 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       final errori = _errori(t);
       expect(find.byType(InputChip), findsWidgets);
+      // Scheda della voce del menù: porzioni e chi prepara ogni portata.
+      final chip = find.ancestor(of: find.textContaining('Pranzo della domenica'), matching: find.byType(InputChip));
+      await t.tap(chip);
+      await t.pump(const Duration(milliseconds: 400));
+      errori.addAll(_errori(t).map((e) => 'voce: $e'));
+      expect(find.text(tr('plan.wholeMenu')), findsOneWidget);
+      expect(find.text('Gianfranco Bartolomeo'), findsOneWidget);
+      Navigator.of(t.element(find.text(tr('plan.wholeMenu')))).pop();
+      await t.pump(const Duration(milliseconds: 400));
       await t.pumpWidget(_app(ShoppingScreen(start: start)));
       await t.pump(const Duration(milliseconds: 300));
       errori.addAll(_errori(t).map((e) => 'spesa: $e'));
       expect(find.text('Patate'), findsOneWidget);
+      // Lista di una sola persona: solo le patate al forno.
+      await t.tap(find.widgetWithText(ChoiceChip, 'Gianfranco Bartolomeo'));
+      await t.pump(const Duration(milliseconds: 300));
+      errori.addAll(_errori(t).map((e) => 'spesa persona: $e'));
+      expect(find.text('Patate'), findsOneWidget);
+      expect(find.text('Pasta mista'), findsNothing);
       expect(errori, isEmpty, reason: errori.join('\n'));
     });
   }

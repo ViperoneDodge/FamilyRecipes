@@ -940,6 +940,13 @@ class AppState extends ChangeNotifier {
     return _savePlan();
   }
 
+  /// Chi prepara la ricetta [id] (o una portata del menù) della voce [index]; '' toglie il nome.
+  Future<void> planSetCook(String day, Meal meal, int index, String id, String name) {
+    final l = data.plan.days[day]?[meal];
+    if (l != null && index >= 0 && index < l.length) l[index].setCook(id, name);
+    return _savePlan();
+  }
+
   /// Colazione e spuntini in più (pranzo e cena ci sono sempre).
   Future<void> setExtraMeal(Meal meal, bool on) {
     if (baseMeals.contains(meal)) return Future.value();

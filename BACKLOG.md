@@ -268,6 +268,15 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
 
 ## Prossima release
 
+- [x] **Menù diviso tra più persone** (sul ramo di sviluppo, non ancora in una versione): nella pianificazione
+  si tocca una voce e si sceglie *chi prepara cosa* (tutto il menù o portata per portata; senza un nome suo
+  la portata va a chi prepara il menù). La lista della spesa si filtra per persona (*Tutti*, ogni nome,
+  *Senza nome*); il PDF della settimana aggiunge una pagina di spesa per persona e l'Excel un foglio per
+  persona. Corretto anche un difetto: un menù nel piano non portava nessun ingrediente nella spesa, ora le
+  portate entrano con le porzioni del pasto. Nomi salvati nel piano (`PlanEntry.cooks`, anche nei backup).
+  Test: `test/menu_diviso_test.dart`, `test/planner_screen_test.dart`.
+- [x] Schede store: scelta la proposta D, «FamilyRecipes: Menù di Casa» (`STORE.md`, `STORE-PROPOSTE.md`).
+
 - [ ] iPhone: avvisi dei gruppi ad app chiusa (servizio push su Firebase), Condividi da Safari, piano B per
   i siti di ricette protetti, versione iPad.
 
