@@ -122,6 +122,12 @@ service cloud.firestore {
         allow write: if canWrite();
       }
 
+      // Menù degli eventi condivisi nel gruppo (dalla 1.12).
+      match /menus/{menuId} {
+        allow read: if canRead();
+        allow write: if canWrite();
+      }
+
       // Foto delle ricette (JPEG in base64, una per documento).
       match /photos/{photoId} {
         allow read: if canRead();

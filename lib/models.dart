@@ -445,6 +445,9 @@ class MealPlan {
   /// Menù degli eventi (salvati insieme alla pianificazione: stesso file e stessi backup).
   List<MenuEvent> events;
 
+  /// Menù creati su questo telefono (id), anche se poi eliminati: senza Pro se ne creano al massimo 3.
+  Set<String> eventsMade = {};
+
   MealPlan({Set<Meal>? extraMeals, Map<String, Map<Meal, List<PlanEntry>>>? days, Set<String>? trialWeeks, List<MenuEvent>? events})
       : extraMeals = extraMeals ?? {},
         days = days ?? {},
@@ -487,6 +490,7 @@ class MealPlan {
         'extra': [for (final m in extraMeals) m.name],
         'trial': trialWeeks.toList(),
         if (events.isNotEmpty) 'events': [for (final e in events) e.toJson()],
+        if (eventsMade.isNotEmpty) 'eventsMade': eventsMade.toList(),
         'days': {
           for (final d in days.entries)
             d.key: {for (final m in d.value.entries) m.key.name: [for (final e in m.value) e.toJson()]},
@@ -502,6 +506,7 @@ class MealPlan {
     }
     p.trialWeeks.addAll(_strings(v['trial']).take(10));
     p.events.addAll(_maps(v['events']).take(500).map(MenuEvent.fromJson).whereType<MenuEvent>());
+    p.eventsMade.addAll(_strings(v['eventsMade']).take(1000));
     final days = v['days'];
     if (days is Map) {
       for (final d in days.entries) {
@@ -521,6 +526,8 @@ class MealPlan {
 }
 
 /// Un piatto del menù di un evento: una ricetta dell'app ([recipeId]) o solo un nome, e chi lo prepara.
+/// Di una ricetta si tiene una copia (categoria, dosi e ingredienti): chi riceve il menù (gruppo o QR) e
+/// non ha la ricetta fa comunque la lista della spesa.
 class EventDish {
   String? recipeId;
 
@@ -530,16 +537,55 @@ class EventDish {
   /// Chi lo prepara ('' = nessuno).
   String cook;
 
-  EventDish({this.recipeId, this.title = '', this.cook = ''});
+  RecipeCategory? category;
+  int servings;
+  List<Ingredient> ingredients;
 
-  Map<String, dynamic> toJson() => {if (recipeId != null) 'recipe': recipeId, 'title': title, if (cook.isNotEmpty) 'cook': cook};
+  EventDish({this.recipeId, this.title = '', this.cook = '', this.category, this.servings = 0, List<Ingredient>? ingredients})
+      : ingredients = ingredients ?? [];
+
+  /// Copia i dati della ricetta (titolo, categoria, dosi e ingredienti).
+  void copyFrom(Recipe r) {
+    recipeId = r.id;
+    title = r.displayTitle;
+    category = r.category;
+    servings = r.servings;
+    ingredients = [for (final i in r.ingredients) if (!i.isEmpty) Ingredient(name: i.name, amount: i.amount)];
+  }
+
+  /// La ricetta per la spesa: quella dell'app se c'è, altrimenti la copia salvata nel piatto.
+  Recipe? recipeWith(Recipe? Function(String id) byId) {
+    final id = recipeId;
+    if (id == null) return null;
+    final r = byId(id);
+    if (r != null) return r;
+    if (ingredients.isEmpty) return null;
+    return Recipe(id: id, title: title, category: category ?? RecipeCategory.primi, servings: servings, ingredients: ingredients);
+  }
+
+  Map<String, dynamic> toJson({bool withIngredients = true}) => {
+        if (recipeId != null) 'recipe': recipeId,
+        'title': title,
+        if (cook.isNotEmpty) 'cook': cook,
+        if (category != null) 'category': category!.name,
+        if (servings > 0) 'servings': servings,
+        if (withIngredients && ingredients.isNotEmpty) 'ingredients': [for (final i in ingredients) i.toJson()],
+      };
 
   static EventDish? fromJson(Map<String, dynamic> j) {
     final id = _optStr(j['recipe']);
     final t = _str(j['title']).trim();
     if ((id == null || id.isEmpty) && t.isEmpty) return null;
     String cut(String v, int n) => v.length > n ? v.substring(0, n) : v;
-    return EventDish(recipeId: id == null || id.isEmpty ? null : id, title: cut(t, 120), cook: cut(_str(j['cook']).trim(), 40));
+    final n = _int(j['servings']);
+    return EventDish(
+      recipeId: id == null || id.isEmpty ? null : id,
+      title: cut(t, 120),
+      cook: cut(_str(j['cook']).trim(), 40),
+      category: j['category'] is String ? categoryFrom(j['category'] as String) : null,
+      servings: n < 0 ? 0 : (n > 999 ? 999 : n),
+      ingredients: _maps(j['ingredients']).take(200).map(Ingredient.fromJson).toList(),
+    );
   }
 }
 
@@ -557,6 +603,12 @@ class MenuEvent {
   String notes;
   int updatedAt;
 
+  /// Gruppo con cui è condiviso (null = solo su questo telefono).
+  String? bookId;
+
+  /// Chi l'ha creato (nome mostrato nei gruppi).
+  String createdByName;
+
   MenuEvent({
     String? id,
     this.title = '',
@@ -566,6 +618,8 @@ class MenuEvent {
     List<EventDish>? dishes,
     this.notes = '',
     int? updatedAt,
+    this.bookId,
+    this.createdByName = '',
   })  : id = id ?? newId(),
         dishes = dishes ?? [],
         updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
@@ -580,21 +634,29 @@ class MenuEvent {
     return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
+  /// Ricette dei piatti per la lista della spesa: quelle dell'app o le copie salvate nei piatti.
+  Recipe? Function(String id) dishLookup(Recipe? Function(String id) byId) {
+    final copies = {for (final d in dishes) if (d.recipeId != null) d.recipeId!: d};
+    return (id) => copies[id]?.recipeWith(byId) ?? byId(id);
+  }
+
   /// Piatti presi dall'app come voci per la lista della spesa (porzioni = commensali, con chi li prepara).
   List<PlanEntry> get shoppingEntries => [
         for (final d in dishes)
           if (d.recipeId != null) PlanEntry(recipeId: d.recipeId!, servings: guests, cooks: {if (d.cook.isNotEmpty) d.recipeId!: d.cook}),
       ];
 
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson({bool withIngredients = true}) => {
         'id': id,
         'title': title,
         'date': date,
         'location': location,
         'guests': guests,
-        'dishes': [for (final d in dishes) d.toJson()],
+        'dishes': [for (final d in dishes) d.toJson(withIngredients: withIngredients)],
         'notes': notes,
         'updatedAt': updatedAt,
+        if (bookId != null) 'bookId': bookId,
+        if (createdByName.isNotEmpty) 'createdByName': createdByName,
       };
 
   static MenuEvent? fromJson(Map<String, dynamic> j) {
@@ -610,6 +672,8 @@ class MenuEvent {
       dishes: _maps(j['dishes']).map(EventDish.fromJson).whereType<EventDish>().toList(),
       notes: _str(j['notes']),
       updatedAt: _int(j['updatedAt']),
+      bookId: _optStr(j['bookId']),
+      createdByName: _str(j['createdByName']),
     );
   }
 }

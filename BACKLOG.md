@@ -280,7 +280,15 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
   - Salvati sul telefono insieme alla pianificazione (`MealPlan.events`, entrano nei backup e nel ripristino).
   - Pianificazione tornata semplice (tocco = porzioni): il «chi prepara cosa» ora è nei menù.
   - Linguette delle categorie: con testo grande si rimpiccioliscono invece di uscire dal bordo.
-  - Da decidere: i menù sono liberi o solo Pro? (ora liberi); condividerli nei gruppi?
+  - **Gratis al massimo 3 menù** (in tutto, una volta sola: eliminarli non libera posti, `MealPlan.eventsMade`),
+    poi Pro. I menù ricevuti (QR o gruppo) e le modifiche non contano.
+  - **Condivisione nei gruppi**: «Condiviso con» nel menù; si salvano in `books/{gruppo}/menus/{id}` e si
+    sincronizzano a tutti i membri (chi è «solo lettura» li vede ma non li modifica). Regole Firestore
+    aggiornate (`match /menus/{menuId}`), provate con l'emulatore: 89 ok, 0 buchi.
+    **Da pubblicare le regole** prima di usare i menù nei gruppi.
+  - **QR del singolo menù**: tutto il menù dentro il QR (compresso, senza internet), con chi prepara e gli
+    ingredienti dei piatti dell'app, così chi lo riceve ha anche la lista della spesa; se non ci sta, solo
+    i piatti. Si condivide come immagine; si legge da «Menù → Leggi QR di un menù» (fotocamera o foto).
 
 - [x] **Menù diviso tra più persone** (sul ramo di sviluppo, non ancora in una versione): nella pianificazione
   si tocca una voce e si sceglie *chi prepara cosa* (tutto il menù o portata per portata; senza un nome suo

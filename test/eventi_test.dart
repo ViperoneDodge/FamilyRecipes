@@ -1,11 +1,16 @@
 // Menù degli eventi: separati dalle ricette, con piatti dell'app o scritti a nome, chi li prepara,
 // commensali, luogo e data; esportazione con il menù e poi la lista della spesa.
+import 'dart:math';
+
 import 'package:familyrecipes/l10n.dart';
 import 'package:familyrecipes/main.dart';
 import 'package:familyrecipes/models.dart';
 import 'package:familyrecipes/screens/events_screen.dart';
+import 'package:familyrecipes/services/app_state.dart';
 import 'package:familyrecipes/services/excel_form.dart';
+import 'package:familyrecipes/services/menu_qr.dart';
 import 'package:familyrecipes/services/pdf_export.dart';
+import 'package:familyrecipes/services/shopping_list.dart';
 import 'package:familyrecipes/services/xlsx.dart';
 import 'package:familyrecipes/theme.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +102,73 @@ void main() {
     expect(menu, contains('Casa della nonna'));
   });
 
+  test('QR del menù: andata e ritorno, con gli ingredienti (spesa anche senza le ricette)', () async {
+    await L10n.load('it');
+    final e = natale();
+    for (final d in e.dishes) {
+      final r = d.recipeId == null ? null : appState.recipeById(d.recipeId!);
+      if (r != null) d.copyFrom(r);
+    }
+    final qr = MenuQr.encode(e)!;
+    expect(qr.full, isTrue);
+    expect(qr.data.length, lessThan(MenuQr.maxLength));
+    final back = MenuQr.decode(qr.data)!;
+    expect(back.title, 'Cena di Natale');
+    expect(back.location, 'Casa della nonna, via Roma 1');
+    expect(back.dishes.map((d) => d.cook), ['Maria', 'Gianfranco Bartolomeo', '']);
+    // Chi lo riceve non ha le ricette: la spesa si fa con le copie nei piatti.
+    final shop = ShoppingListHelper.build(back, (_) => null);
+    expect(shop.firstWhere((i) => i.name == 'Ragù').amounts, ['800 g']);
+    expect(MenuQr.decode('ciao'), isNull);
+    expect(MenuQr.decode('${MenuQr.prefix}rotto!!'), isNull);
+  });
+
+  test('QR: un menù enorme perde gli ingredienti, poi non ci sta più', () {
+    final big = MenuEvent(title: 'Festa', dishes: [
+      for (var i = 0; i < 30; i++)
+        EventDish(recipeId: 'r$i', title: 'Piatto numero $i', servings: 4, ingredients: [
+          for (var k = 0; k < 15; k++) Ingredient(name: 'ingrediente $i-$k ${'x' * (k % 5)}', amount: '${k * 7 + i} g'),
+        ]),
+    ]);
+    final qr = MenuQr.encode(big);
+    expect(qr, isNotNull);
+    expect(qr!.full, isFalse);
+    expect(MenuQr.decode(qr.data)!.dishes.length, 30);
+    // Testo poco comprimibile (lettere a caso).
+    final rnd = Random(1);
+    String caso(int n) => String.fromCharCodes([for (var k = 0; k < n; k++) 97 + rnd.nextInt(26)]);
+    final huge = MenuEvent(title: 'Enorme', dishes: [for (var i = 0; i < 200; i++) EventDish(title: caso(40))]);
+    expect(MenuQr.encode(huge), isNull);
+  });
+
+  test('senza Pro: al massimo 3 menù creati, anche eliminandoli; ricevuti e modifiche non contano', () async {
+    final s = statoFinto(ricette: [lasagne]);
+    expect(s.isPro, isFalse);
+    for (var i = 0; i < AppState.freeEvents; i++) {
+      expect(await s.saveEvent(MenuEvent(title: 'Menù $i')), isTrue);
+    }
+    expect(s.canCreateEvent, isFalse);
+    expect(await s.saveEvent(MenuEvent(title: 'Quarto')), isFalse);
+    // Modificare uno esistente va bene.
+    final first = s.events.first..title = 'Cambiato';
+    expect(await s.saveEvent(first), isTrue);
+    // Eliminarlo non libera il posto.
+    await s.deleteEvent(first.id);
+    expect(s.canCreateEvent, isFalse);
+    // Un menù ricevuto con il QR si aggiunge.
+    await s.receiveEvent(natale());
+    expect(s.events.length, AppState.freeEvents);
+    s.purchasedPro = true;
+    expect(await s.saveEvent(MenuEvent(title: 'Con Pro')), isTrue);
+  });
+
+  test('menù di un gruppo: chi è «solo lettura» non lo modifica', () {
+    final g = FamilyGroup(id: 'g1', name: 'Famiglia', ownerUid: 'altro', members: {'altro': 'Altro', 'mario': 'Mario'}, viewers: {'mario'});
+    final s = statoFinto(gruppi: [g], mode: AccountMode.cloud);
+    expect(s.canEditEvent(MenuEvent(bookId: 'g1')), isFalse);
+    expect(s.canEditEvent(MenuEvent()), isTrue);
+  });
+
   for (final lingua in L10n.available) {
     testWidgets('$lingua, 320 px, testo ×1.3: elenco dei menù e scheda del menù senza overflow', (t) async {
       await t.runAsync(() => L10n.load(lingua));
@@ -127,4 +199,10 @@ void main() {
       expect(errori, isEmpty, reason: errori.join('\n'));
     });
   }
+}
+
+/// Spesa di un menù con una ricerca delle ricette data (per provare chi non ha le ricette).
+class ShoppingListHelper {
+  static List<ShoppingItem> build(MenuEvent e, Recipe? Function(String id) byId) =>
+      ShoppingList.build(e.shoppingEntries, e.dishLookup(byId));
 }

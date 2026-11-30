@@ -1,17 +1,28 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
+import '../services/app_state.dart';
 import '../services/dose_scaler.dart';
 import '../services/excel_form.dart';
+import '../services/menu_qr.dart';
 import '../services/pdf_export.dart';
 import '../services/shopping_list.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dish_picker.dart';
+import '../widgets/group_qr.dart' show scanQr;
 import 'planner_screen.dart' show saveThenOfferShare;
+import 'pro_screen.dart';
 
 String _eventDay(MenuEvent e, {bool long = false}) {
   final d = e.day;
@@ -23,9 +34,27 @@ String _eventDay(MenuEvent e, {bool long = false}) {
   }
 }
 
-/// Apre un menù nuovo (vuoto) da compilare.
-Future<void> newEventFlow(BuildContext context) => Navigator.of(context)
-    .push(MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent(), isNew: true)));
+/// Apre un menù nuovo (vuoto) da compilare. Senza Pro se ne creano al massimo [AppState.freeEvents].
+Future<void> newEventFlow(BuildContext context) async {
+  if (!appState.canCreateEvent) {
+    await showProOffer(context, tr('event.proLimit', {'n': AppState.freeEvents}));
+    return;
+  }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent(), isNew: true)));
+}
+
+/// Legge il QR di un menù (fotocamera o foto) e lo aggiunge tra i propri, poi lo apre.
+Future<void> receiveEventFlow(BuildContext context) async {
+  final raw = await scanQr(context,
+      title: tr('event.scanTitle'), parse: (r) => MenuQr.decode(r) == null ? null : r, notFound: tr('event.qrNone'));
+  final e = MenuQr.decode(raw);
+  if (e == null || !context.mounted) return;
+  final saved = await appState.receiveEvent(e);
+  if (!context.mounted) return;
+  showSnack(context, tr('event.received', {'name': saved.displayTitle}));
+  await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent.fromJson(saved.toJson()) ?? saved)));
+}
 
 /// Scheda "Menù": i menù degli eventi (una cena, una festa), separati dalle ricette e dalla settimana.
 class EventsTab extends StatelessWidget {
@@ -43,16 +72,33 @@ class EventsTab extends StatelessWidget {
               icon: Icons.restaurant_menu,
               title: tr('event.empty'),
               hint: tr('event.emptyHint'),
-              action: FilledButton.icon(
-                onPressed: () => newEventFlow(context),
-                icon: const Icon(Icons.add),
-                label: Text(tr('event.new')),
-              ),
+              action: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                  onPressed: () => newEventFlow(context),
+                  icon: const Icon(Icons.add),
+                  label: Text(tr('event.new')),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => receiveEventFlow(context),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: Text(tr('event.scan')),
+                ),
+              ]),
             ),
+            if (!appState.isPro) _freeInfo(context),
           ]);
         }
         final today = planDay(DateTime.now());
         return ListView(padding: const EdgeInsets.fromLTRB(4, 8, 10, 96), children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => receiveEventFlow(context),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(tr('event.scan')),
+            ),
+          ),
+          if (!appState.isPro) _freeInfo(context),
           for (final (i, e) in list.indexed) ...[
             // Divisore prima del primo menù passato.
             if (e.date.isNotEmpty && e.date.compareTo(today) < 0 && (i == 0 || !(list[i - 1].date.isNotEmpty && list[i - 1].date.compareTo(today) < 0)))
@@ -61,6 +107,20 @@ class EventsTab extends StatelessWidget {
           ],
         ]);
       },
+    );
+  }
+
+  Widget _freeInfo(BuildContext context) {
+    final nb = NotebookColors.of(context);
+    final used = appState.eventsMadeCount.clamp(0, AppState.freeEvents);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        dense: true,
+        leading: Icon(Icons.restaurant_menu, color: nb.accent),
+        title: Text(tr('event.free', {'n': used, 'max': AppState.freeEvents})),
+        trailing: TextButton(onPressed: () => openPro(context), child: const Text('Pro')),
+      ),
     );
   }
 
@@ -75,12 +135,16 @@ class EventsTab extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: ListTile(
-        leading: CircleAvatar(child: Icon(Icons.restaurant_menu, color: scheme.primary)),
+        leading: CircleAvatar(
+            child: Icon(e.bookId == null ? Icons.restaurant_menu : Icons.groups_outlined, color: scheme.primary)),
         title: Text(e.displayTitle, style: const TextStyle(fontFamily: handFont, fontSize: 21)),
         subtitle: Text(
           [
             details,
-            trn('event.dishes', e.dishes.length),
+            [
+              trn('event.dishes', e.dishes.length),
+              if (e.bookId != null) appState.data.groupById(e.bookId)?.name ?? '',
+            ].where((x) => x.isNotEmpty).join(' · '),
             if (who.isNotEmpty) who.join(', '),
           ].join('\n'),
         ),
@@ -111,6 +175,9 @@ class _EventEditScreenState extends State<EventEditScreen> {
   late final _notes = TextEditingController(text: e.notes);
   bool _deleted = false;
 
+  /// Menù di un gruppo in cui si è «solo lettura».
+  late final bool _ro = !appState.canEditEvent(e);
+
   @override
   void dispose() {
     _title.dispose();
@@ -128,7 +195,7 @@ class _EventEditScreenState extends State<EventEditScreen> {
   bool get _isEmpty => e.title.isEmpty && e.location.isEmpty && e.notes.isEmpty && e.dishes.isEmpty && e.date.isEmpty;
 
   Future<void> _save() async {
-    if (_deleted) return;
+    if (_deleted || _ro) return;
     _collect();
     // Un menù nuovo lasciato vuoto non si salva.
     if (widget.isNew && _isEmpty) return;
@@ -155,12 +222,54 @@ class _EventEditScreenState extends State<EventEditScreen> {
       isScrollControlled: true,
       builder: (ctx) => FractionallySizedBox(heightFactor: 0.85, child: DishPicker(options: options)),
     );
-    if (picked != null) setState(() => e.dishes.add(EventDish(recipeId: picked.id, title: picked.title)));
+    if (picked == null) return;
+    final r = picked.id == null ? null : appState.recipeById(picked.id!);
+    setState(() => e.dishes.add(r != null ? (EventDish()..copyFrom(r)) : EventDish(title: picked.title)));
   }
 
   Future<void> _setCook(EventDish d) async {
     final n = await askCook(context, d.cook);
     if (n != null) setState(() => d.cook = n);
+  }
+
+  /// Gruppi in cui si può mettere il menù (quelli in cui non si è «solo lettura»).
+  List<FamilyGroup> get _groups =>
+      appState.isCloud ? appState.data.groups.where((g) => appState.canAddTo(g.id)).toList() : const [];
+
+  Widget _shareCard(BuildContext context) {
+    final groups = _groups;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(children: [
+        if (groups.isNotEmpty || e.bookId != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: DropdownButtonFormField<String?>(
+              initialValue: e.bookId,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr('event.where'), prefixIcon: const Icon(Icons.groups_outlined)),
+              items: [
+                DropdownMenuItem(value: null, child: Text(tr('event.onlyPhone'), overflow: TextOverflow.ellipsis)),
+                for (final g in groups) DropdownMenuItem(value: g.id, child: Text(g.name, overflow: TextOverflow.ellipsis)),
+                if (e.bookId != null && !groups.any((g) => g.id == e.bookId))
+                  DropdownMenuItem(
+                      value: e.bookId,
+                      child: Text(appState.data.groupById(e.bookId)?.name ?? '—', overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: _ro ? null : (v) => setState(() => e.bookId = v),
+            ),
+          ),
+        ListTile(
+          leading: const Icon(Icons.qr_code_2),
+          title: Text(tr('event.qr')),
+          subtitle: Text(tr('event.qrInfo')),
+          onTap: () {
+            _collect();
+            showEventQr(context, e);
+          },
+        ),
+      ]),
+    );
   }
 
   Future<void> _delete() async {
@@ -203,11 +312,11 @@ class _EventEditScreenState extends State<EventEditScreen> {
                   exportEvent(context, e);
                 },
               ),
-              if (!widget.isNew)
+              if (!widget.isNew && !_ro)
                 IconButton(tooltip: tr('common.delete'), icon: const Icon(Icons.delete_outline), onPressed: _delete),
             ],
           ),
-          bottomNavigationBar: SafeArea(
+          bottomNavigationBar: _ro ? null : SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
               child: FilledButton.icon(
@@ -219,8 +328,14 @@ class _EventEditScreenState extends State<EventEditScreen> {
           ),
           body: NotebookPage(
             child: ListView(padding: const EdgeInsets.fromLTRB(8, 8, 12, 24), children: [
+              if (_ro)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(leading: const Icon(Icons.lock_outline), title: Text(tr('event.readOnly'))),
+                ),
               TextField(
                 controller: _title,
+                enabled: !_ro,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 80,
                 style: const TextStyle(fontFamily: handFont, fontSize: 24),
@@ -234,26 +349,26 @@ class _EventEditScreenState extends State<EventEditScreen> {
                     leading: const Icon(Icons.event_outlined),
                     title: Text(tr('event.date')),
                     subtitle: Text(_eventDay(e, long: true)),
-                    trailing: e.date.isEmpty
+                    trailing: e.date.isEmpty || _ro
                         ? null
                         : IconButton(
                             tooltip: tr('common.remove'),
                             icon: const Icon(Icons.close),
                             onPressed: () => setState(() => e.date = ''),
                           ),
-                    onTap: _pickDate,
+                    onTap: _ro ? null : _pickDate,
                   ),
                   ListTile(
                     leading: const Icon(Icons.people_outline),
                     title: Text(tr('event.guests')),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
-                        onPressed: e.guests > 1 ? () => setState(() => e.guests--) : null,
+                        onPressed: e.guests > 1 && !_ro ? () => setState(() => e.guests--) : null,
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
                       Text('${e.guests}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       IconButton(
-                        onPressed: e.guests < 999 ? () => setState(() => e.guests++) : null,
+                        onPressed: e.guests < 999 && !_ro ? () => setState(() => e.guests++) : null,
                         icon: const Icon(Icons.add_circle_outline),
                       ),
                     ]),
@@ -263,11 +378,13 @@ class _EventEditScreenState extends State<EventEditScreen> {
               const SizedBox(height: 4),
               TextField(
                 controller: _location,
+                enabled: !_ro,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 120,
                 decoration: InputDecoration(
                     labelText: tr('event.location'), prefixIcon: const Icon(Icons.place_outlined), counterText: ''),
               ),
+              _shareCard(context),
               HandHeader(tr('event.dishesTitle'), icon: Icons.restaurant_menu),
               Text(tr('event.dishesHint'), style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
               const SizedBox(height: 6),
@@ -283,13 +400,15 @@ class _EventEditScreenState extends State<EventEditScreen> {
                   for (final (i, d) in e.dishes.indexed) _dish(context, i, d, nb, scheme),
                 ],
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(onPressed: _addDish, icon: const Icon(Icons.add), label: Text(tr('event.addDish'))),
-              ),
+              if (!_ro)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(onPressed: _addDish, icon: const Icon(Icons.add), label: Text(tr('event.addDish'))),
+                ),
               const SizedBox(height: 8),
               TextField(
                 controller: _notes,
+                enabled: !_ro,
                 minLines: 2,
                 maxLines: 6,
                 maxLength: 2000,
@@ -312,32 +431,39 @@ class _EventEditScreenState extends State<EventEditScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
         child: Row(children: [
-          ReorderableDragStartListener(
-            index: i,
-            child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.drag_indicator, color: scheme.onSurfaceVariant)),
-          ),
+          if (_ro)
+            const SizedBox(width: 8)
+          else
+            ReorderableDragStartListener(
+              index: i,
+              child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.drag_indicator, color: scheme.onSurfaceVariant)),
+            ),
           if (open != null) RecipeThumb(recipe: open, size: 40) else const SizedBox(width: 40, child: Icon(Icons.restaurant_outlined)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(open?.displayTitle ?? (d.title.isEmpty ? tr('plan.gone') : d.title),
                   style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(open != null ? categoryLabel(open.category) : tr('edit.courseByName'),
+              Text(
+                  open != null
+                      ? categoryLabel(open.category)
+                      : (d.category != null ? categoryLabel(d.category!) : tr('edit.courseByName')),
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
               const SizedBox(height: 4),
               ActionChip(
                 visualDensity: VisualDensity.compact,
                 avatar: const Icon(Icons.person_outline, size: 18),
                 label: Text(d.cook.isEmpty ? tr('plan.cookTitle') : d.cook, overflow: TextOverflow.ellipsis),
-                onPressed: () => _setCook(d),
+                onPressed: _ro ? null : () => _setCook(d),
               ),
             ]),
           ),
-          IconButton(
-            tooltip: tr('common.remove'),
-            icon: const Icon(Icons.close),
-            onPressed: () => setState(() => e.dishes.removeAt(i)),
-          ),
+          if (!_ro)
+            IconButton(
+              tooltip: tr('common.remove'),
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(() => e.dishes.removeAt(i)),
+            ),
         ]),
       ),
     );
@@ -348,7 +474,8 @@ class _EventEditScreenState extends State<EventEditScreen> {
 /// non assegnati), altrimenti tutta insieme. Solo i piatti presi dall'app hanno ingredienti.
 Map<String?, List<ShoppingItem>> eventShopping(MenuEvent e) {
   final entries = e.shoppingEntries;
-  List<ShoppingItem> build(String? cook) => ShoppingList.build(entries, appState.recipeById,
+  final byId = e.dishLookup(appState.recipeById);
+  List<ShoppingItem> build(String? cook) => ShoppingList.build(entries, byId,
       comma: !decimalPointLanguages.contains(L10n.code),
       pantryLabel: tr('shop.pantry'),
       eggsLabel: tr('shop.eggs'),
@@ -392,15 +519,97 @@ Future<void> exportEvent(BuildContext context, MenuEvent e) async {
     if (format == 'pdf') {
       showSnack(context, tr('pdf.creating'));
       final bytes = await PdfExport.buildEvent(
-          event: e, byId: appState.recipeById, shopping: eventShopping(e), cookLabel: _cookLabel);
+          event: e, byId: e.dishLookup(appState.recipeById), shopping: eventShopping(e), cookLabel: _cookLabel);
       if (!context.mounted) return;
       await saveThenOfferShare(context, bytes, name, 'application/pdf', e.displayTitle);
     } else {
-      final bytes = ExcelForm.exportEvent(e, appState.recipeById, eventShopping(e), _cookLabel);
+      final bytes = ExcelForm.exportEvent(e, e.dishLookup(appState.recipeById), eventShopping(e), _cookLabel);
       await saveThenOfferShare(context, bytes, name.replaceAll(RegExp(r'\.pdf$'), '.xlsx'),
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', e.displayTitle);
     }
   } catch (err) {
     if (context.mounted) showSnack(context, tr('pdf.error', {'error': err}));
+  }
+}
+
+/// QR del menù: dentro c'è tutto il menù (anche senza internet). Si mostra e si può condividere come immagine.
+Future<void> showEventQr(BuildContext context, MenuEvent e) async {
+  final qr = MenuQr.encode(e);
+  if (qr == null) {
+    showSnack(context, tr('event.qrTooBig'));
+    return;
+  }
+  await showDialog<void>(context: context, builder: (ctx) => _EventQrDialog(event: e, data: qr.data, full: qr.full));
+}
+
+class _EventQrDialog extends StatefulWidget {
+  final MenuEvent event;
+  final String data;
+  final bool full;
+  const _EventQrDialog({required this.event, required this.data, required this.full});
+
+  @override
+  State<_EventQrDialog> createState() => _EventQrDialogState();
+}
+
+class _EventQrDialogState extends State<_EventQrDialog> {
+  final GlobalKey _key = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _share() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final boundary = _key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/${PdfExport.fileName(widget.event.displayTitle).replaceAll(RegExp(r'\.pdf$'), '.png')}');
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'image/png')],
+        text: tr('event.qrShareText', {'name': widget.event.displayTitle}),
+      ));
+    } catch (err) {
+      if (mounted) showSnack(context, '$err');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = (MediaQuery.of(context).size.width - 120).clamp(160.0, 320.0);
+    return AlertDialog(
+      title: Text(widget.event.displayTitle),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          RepaintBoundary(
+            key: _key,
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(12),
+              child: QrImageView(
+                data: widget.data,
+                size: size,
+                padding: EdgeInsets.zero,
+                backgroundColor: Colors.white,
+                errorCorrectionLevel: QrErrorCorrectLevel.L,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(tr(widget.full ? 'event.qrHow' : 'event.qrNoIngredients'), textAlign: TextAlign.center),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common.ok'))),
+        FilledButton.icon(
+          onPressed: _busy ? null : _share,
+          icon: const Icon(Icons.share),
+          label: Text(tr('family.qrShare')),
+        ),
+      ],
+    );
   }
 }

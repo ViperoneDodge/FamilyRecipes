@@ -704,6 +704,7 @@ class AppState extends ChangeNotifier {
       onRecipes: _mergeRemote,
       onGroups: _onGroups,
       pushRecipe: _pushTo,
+      onMenus: _mergeMenus,
     );
   }
 
@@ -726,6 +727,8 @@ class AppState extends ChangeNotifier {
       data.recipes.remove(r);
     }
     data.uploaded.removeWhere((k) => !valid.contains(k.split('/').first));
+    // Menù di gruppi da cui si è usciti.
+    data.plan.events.removeWhere((e) => e.bookId != null && !valid.contains(e.bookId));
     syncStatus = SyncStatus.online;
     _persist();
     notifyListeners();
@@ -893,6 +896,7 @@ class AppState extends ChangeNotifier {
       // Menù degli eventi: si riprendono quelli che non ci sono.
       final have = {for (final e in data.plan.events) e.id};
       data.plan.events.addAll(plan.events.where((e) => !have.contains(e.id)));
+      data.plan.eventsMade.addAll(plan.eventsMade);
       await _persist();
     }
     if (n > 0 || plan != null) {
@@ -970,16 +974,64 @@ class AppState extends ChangeNotifier {
 
   MenuEvent? eventById(String id) => data.plan.events.where((e) => e.id == id).firstOrNull;
 
-  Future<void> saveEvent(MenuEvent e) {
-    e.updatedAt = DateTime.now().millisecondsSinceEpoch;
+  /// Menù che si possono creare senza Pro (una volta sola: eliminarli non libera posti).
+  static const int freeEvents = 3;
+
+  int get eventsMadeCount => data.plan.eventsMade.length;
+
+  bool get canCreateEvent => isPro || eventsMadeCount < freeEvents;
+
+  /// Il menù si può modificare (in un gruppo serve un ruolo che non sia «solo lettura»).
+  bool canEditEvent(MenuEvent e) => e.bookId == null || canAddTo(e.bookId);
+
+  /// Salva il menù (nuovo o modificato); se è di un gruppo lo manda anche al gruppo. Se prima era in un
+  /// altro gruppo, lì viene tolto. Restituisce false se è nuovo e senza Pro non si può creare.
+  Future<bool> saveEvent(MenuEvent e) async {
     final i = data.plan.events.indexWhere((x) => x.id == e.id);
+    if (i < 0 && !data.plan.eventsMade.contains(e.id)) {
+      if (!canCreateEvent) return false;
+      data.plan.eventsMade.add(e.id);
+    }
+    if (!canEditEvent(e)) return false;
+    e.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    if (e.createdByName.isEmpty) e.createdByName = session?.displayName ?? '';
+    // Copia aggiornata delle ricette nei piatti (per chi non le ha).
+    for (final d in e.dishes) {
+      final r = d.recipeId == null ? null : recipeById(d.recipeId!);
+      if (r != null && canOpen(r)) d.copyFrom(r);
+    }
+    final old = i < 0 ? null : data.plan.events[i];
     i < 0 ? data.plan.events.add(e) : data.plan.events[i] = e;
-    return _savePlan();
+    if (isCloud) {
+      if (old?.bookId != null && old!.bookId != e.bookId) sync.deleteMenu(old.bookId!, e.id);
+      if (e.bookId != null) sync.pushMenu(e.bookId!, e);
+    }
+    await _savePlan();
+    return true;
   }
 
   Future<void> deleteEvent(String id) {
-    data.plan.events.removeWhere((e) => e.id == id);
+    final e = eventById(id);
+    if (e != null && e.bookId != null && isCloud) sync.deleteMenu(e.bookId!, id);
+    data.plan.events.removeWhere((x) => x.id == id);
     return _savePlan();
+  }
+
+  /// Menù ricevuto (QR): si aggiunge come nuovo, solo su questo telefono; non conta tra quelli creati.
+  Future<MenuEvent> receiveEvent(MenuEvent e) async {
+    final copy = MenuEvent.fromJson({...e.toJson(), 'id': newId()})!..bookId = null;
+    copy.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    data.plan.events.add(copy);
+    await _savePlan();
+    return copy;
+  }
+
+  /// Menù di un gruppo arrivati dal server: sostituiscono quelli del gruppo che ci sono sul telefono.
+  void _mergeMenus(String bookId, List<MenuEvent> remote) {
+    data.plan.events.removeWhere((e) => e.bookId == bookId);
+    data.plan.events.addAll(remote);
+    notifyListeners();
+    _persist();
   }
 
   /// Nomi già usati per chi prepara (eventi e pianificazione), da riproporre.

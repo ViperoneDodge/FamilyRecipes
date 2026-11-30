@@ -108,8 +108,10 @@ await ok('crea un gruppo (createGroup)', setDoc(doc(db(N), 'books/NUOVOGRP12'), 
 await ok('X legge il gruppo con il codice prima di entrare (joinGroup)', getDoc(doc(db(X), `books/${G}`)));
 await ok('X entra con il codice come sola lettura (joinGroup)', updateDoc(doc(db(X), `books/${G}`), join(X)));
 await ok('X (sola lettura) legge le ricette e le foto', getDocs(collection(db(X), `books/${G}/recipes`)));
+await ok('X (sola lettura) legge i menù del gruppo', getDocs(collection(db(X), `books/${G}/menus`)));
 await ok('l\'admin AD rende X «modifica» (setRole editor)', updateDoc(doc(db(AD), `books/${G}`), role(X, 'editor')));
 await ok('X (modifica) scrive una ricetta', setDoc(doc(db(X), `books/${G}/recipes/RX`), recipe('RX', X)));
+await ok('X (modifica) scrive un menù del gruppo', setDoc(doc(db(X), `books/${G}/menus/MX`), { title: 'Cena di Natale', guests: 8, dishes: [] }));
 await ok('X (modifica) carica una foto', setDoc(doc(db(X), `books/${G}/photos/PX`), photo('RX')));
 await ok('X (modifica) elimina la foto', deleteDoc(doc(db(X), `books/${G}/photos/PX`)));
 await ok('il proprietario rende X admin (setRole admin)', updateDoc(doc(db(O), `books/${G}`), role(X, 'admin')));
@@ -120,7 +122,7 @@ await ok('l\'editor E esce dal gruppo', updateDoc(doc(db(E), `books/${G}`), leav
 await ok('l\'admin AD toglie V dal gruppo (removeMember)', updateDoc(doc(db(AD), `books/${G}`), remove(V)));
 await ok('il proprietario elimina ricette, foto e poi il gruppo (deleteGroup)', (async () => {
   const o = db(O);
-  for (const c of ['recipes', 'photos']) for (const d of (await getDocs(collection(o, `books/${G}/${c}`))).docs) await deleteDoc(d.ref);
+  for (const c of ['recipes', 'photos', 'menus']) for (const d of (await getDocs(collection(o, `books/${G}/${c}`))).docs) await deleteDoc(d.ref);
   await deleteDoc(doc(o, `books/${G}`));
 })());
 await ok('eliminazione account: svuota il libro personale, lo elimina, elimina il profilo (deleteAllData)', (async () => {
@@ -152,6 +154,8 @@ await vietato('X legge il profilo di B', getDoc(doc(db(X), `users/${B}`)));
 await vietato('X scrive il profilo di B', setDoc(doc(db(X), `users/${B}`), { name: 'falso' }, { merge: true }));
 await vietato('X elenca i profili', getDocs(collection(db(X), 'users')));
 await vietato('X (non membro) legge le ricette di G', getDocs(collection(db(X), `books/${G}/recipes`)));
+await vietato('X (non membro) legge i menù di G', getDocs(collection(db(X), `books/${G}/menus`)));
+await vietato('X (non membro) scrive un menù in G', setDoc(doc(db(X), `books/${G}/menus/MX`), { title: 'No' }));
 await vietato('X (non membro) scrive una ricetta in G', setDoc(doc(db(X), `books/${G}/recipes/RX`), recipe('RX', X)));
 await vietato('X elimina il gruppo G', deleteDoc(doc(db(X), `books/${G}`)));
 await vietato('X elimina il libro personale di B', deleteDoc(doc(db(X), `books/${B}`)));
@@ -177,6 +181,7 @@ await vietato('il viewer V si promuove admin', updateDoc(doc(db(V), `books/${G}`
 await vietato('il viewer V si toglie da viewers (diventa «modifica»)', updateDoc(doc(db(V), `books/${G}`), { viewers: arrayRemove(V) }));
 await vietato('il viewer V scrive una ricetta', setDoc(doc(db(V), `books/${G}/recipes/RV`), recipe('RV', V)));
 await vietato('il viewer V elimina una ricetta', deleteDoc(doc(db(V), `books/${G}/recipes/R1`)));
+await vietato('il viewer V scrive un menù del gruppo', setDoc(doc(db(V), `books/${G}/menus/MV`), { title: 'No' }));
 await vietato('il viewer V carica una foto', setDoc(doc(db(V), `books/${G}/photos/PV`), photo('RV')));
 await vietato('il viewer V elimina una foto', deleteDoc(doc(db(V), `books/${G}/photos/P1`)));
 await vietato('l\'editor E si promuove admin', updateDoc(doc(db(E), `books/${G}`), { admins: arrayUnion(E) }));

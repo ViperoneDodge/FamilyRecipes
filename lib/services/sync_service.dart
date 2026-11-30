@@ -42,6 +42,8 @@ class SyncService {
 
   StreamSubscription? _groupsSub;
   final Map<String, StreamSubscription> _recipeSubs = {};
+  final Map<String, StreamSubscription> _menuSubs = {};
+  void Function(String bookId, List<MenuEvent> remote)? _onMenus;
   final Set<String> _initialPushDone = {};
 
   Future<String> ensurePersonal(Session s) async {
@@ -168,7 +170,7 @@ class SyncService {
   Future<void> deleteAllData(Session s, List<FamilyGroup> groups) async {
     final uid = s.key;
     Future<void> wipe(String bookId) async {
-      for (final col in [_recipes(bookId), _photos(bookId)]) {
+      for (final col in [_recipes(bookId), _photos(bookId), _menus(bookId)]) {
         final q = await col.get(const GetOptions(source: Source.server)).timeout(_timeout);
         for (final d in q.docs) {
           await d.reference.delete().timeout(_timeout);
@@ -212,7 +214,7 @@ class SyncService {
 
   /// Elimina il gruppo: prima ricette e foto, poi il documento del gruppo.
   Future<void> deleteGroup(String id) async {
-    for (final col in [_recipes(id), _photos(id)]) {
+    for (final col in [_recipes(id), _photos(id), _menus(id)]) {
       try {
         final q = await col.get().timeout(_timeout);
         for (final d in q.docs) {
@@ -240,8 +242,10 @@ class SyncService {
     required void Function(String bookId, List<Recipe> remote, bool fromServer) onRecipes,
     required List<Recipe> Function(String bookId) localRecipes,
     required void Function(String bookId, Recipe r) pushRecipe,
+    void Function(String bookId, List<MenuEvent> remote)? onMenus,
   }) {
     stop();
+    _onMenus = onMenus;
     _listenRecipes(personalId, onRecipes, localRecipes, pushRecipe);
     _groupsSub = _books.where('members', arrayContains: session.key).snapshots().listen((snap) {
       final groups = [
@@ -255,8 +259,12 @@ class SyncService {
           _initialPushDone.remove(id);
         }
       }
+      for (final id in _menuSubs.keys.toList()) {
+        if (!wanted.contains(id)) _menuSubs.remove(id)?.cancel();
+      }
       for (final g in groups) {
         _listenRecipes(g.id, onRecipes, localRecipes, pushRecipe);
+        _listenMenus(g.id);
       }
       if (!snap.metadata.isFromCache) onGroups(groups);
     }, onError: (_) {});
@@ -290,6 +298,33 @@ class SyncService {
     }, onError: (_) {});
   }
 
+  // ---- Menù degli eventi condivisi nei gruppi (books/{id}/menus) ----
+
+  CollectionReference<Map<String, dynamic>> _menus(String bookId) => _books.doc(bookId).collection('menus');
+
+  void _listenMenus(String bookId) {
+    if (_menuSubs.containsKey(bookId) || _onMenus == null) return;
+    _menuSubs[bookId] = _menus(bookId).snapshots().listen((snap) {
+      final remote = <MenuEvent>[];
+      for (final d in snap.docs) {
+        try {
+          final e = MenuEvent.fromJson({...d.data(), 'id': d.id});
+          if (e != null) remote.add(e..bookId = bookId);
+        } catch (_) {}
+      }
+      _onMenus?.call(bookId, remote);
+    }, onError: (_) {});
+  }
+
+  void pushMenu(String bookId, MenuEvent e) {
+    final data = e.toJson()..remove('bookId');
+    _menus(bookId).doc(e.id).set(data).catchError((_) {});
+  }
+
+  void deleteMenu(String bookId, String id) {
+    _menus(bookId).doc(id).delete().catchError((_) {});
+  }
+
   void push(String bookId, Recipe r) {
     final data = r.toJson()..remove('bookId');
     _recipes(bookId).doc(r.id).set(data).catchError((_) {});
@@ -321,6 +356,10 @@ class SyncService {
       s.cancel();
     }
     _recipeSubs.clear();
+    for (final s in _menuSubs.values) {
+      s.cancel();
+    }
+    _menuSubs.clear();
     _initialPushDone.clear();
   }
 }
