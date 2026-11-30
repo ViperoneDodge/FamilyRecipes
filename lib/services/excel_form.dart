@@ -18,7 +18,13 @@ import 'xlsx.dart';
 /// Per aggiungere una ricetta basta copiare un foglio. L'ultimo foglio («Valori») elenca categorie,
 /// difficoltà, costi e pasti ammessi.
 ///
-/// Settimana (file della Pianificazione): Giorno (AAAA-MM-GG) · Pasto · Ricetta · Porzioni.
+/// Settimana (file della Pianificazione e foglio «Settimana» del modulo): Giorno (AAAA-MM-GG) · Pasto ·
+/// Ricetta · Porzioni.
+///
+/// Menù degli eventi: **un foglio per menù**: righe 1–5 in colonna B: Nome, Data, Luogo, Commensali, Note;
+/// poi una riga con «#» in colonna A (intestazione dei piatti: # · Piatto · Categoria · Chi prepara) e un
+/// piatto per riga. Un piatto con il titolo di una ricetta del ricettario diventa quella ricetta; gli altri
+/// restano scritti a nome.
 class ExcelForm {
   /// Etichette delle righe 1–10 di ogni foglio ricetta.
   static List<String> get _fieldLabels => [
@@ -86,18 +92,46 @@ class ExcelForm {
     );
   }
 
-  static List<XlsxSheet> _recipeSheets(List<Recipe> recipes) {
-    final used = <String>{tr('xls.sheetValues').toLowerCase()};
+  static List<XlsxSheet> _recipeSheets(List<Recipe> recipes, [Set<String>? used]) {
+    used ??= <String>{tr('xls.sheetValues').toLowerCase(), tr('xls.sheetWeek').toLowerCase()};
     return [for (final r in recipes) if (!r.deleted) _recipeSheet(r, used)];
   }
 
   static XlsxSheet _planSheet(List<({String day, Meal meal, PlanEntry entry})> plan, Recipe? Function(String) byId) =>
       XlsxSheet(tr('xls.sheetWeek'), [
-        [tr('xls.day'), tr('xls.meal'), tr('xls.recipeTitle'), tr('recipe.servings'), tr('plan.cooks')],
+        [tr('xls.day'), tr('xls.meal'), tr('xls.recipeTitle'), tr('recipe.servings')],
         for (final p in plan)
-          if (byId(p.entry.recipeId) case final r?)
-            [p.day, mealLabel(p.meal), r.displayTitle, p.entry.servings, {...p.entry.cooks.values}.join(', ')],
-      ], widths: const [14, 16, 34, 10, 24]);
+          if (byId(p.entry.recipeId) case final r?) [p.day, mealLabel(p.meal), r.displayTitle, p.entry.servings],
+      ], widths: const [14, 16, 34, 10]);
+
+  /// Marcatore della riga d'intestazione dei piatti di un menù (colonna A), uguale in tutte le lingue.
+  static const String _dishesMark = '#';
+
+  /// Righe 1–5 dei fogli menù.
+  static List<String> get _menuLabels =>
+      [tr('event.name'), tr('event.date'), tr('event.location'), tr('event.guests'), tr('event.notes')];
+
+  static XlsxSheet _menuSheet(MenuEvent e, Recipe? Function(String id) byId, Set<String> used) {
+    final labels = _menuLabels;
+    final values = <Object?>[e.displayTitle, e.date, e.location, e.guests, e.notes];
+    return XlsxSheet(
+      _sheetName('${tr('xls.menu')} ${e.displayTitle}', used),
+      [
+        for (var i = 0; i < labels.length; i++) [labels[i], values[i]],
+        [],
+        [_dishesMark, tr('event.dish'), tr('recipe.category'), tr('plan.cooks')],
+        for (final (n, d) in e.dishes.indexed)
+          if (d.recipeWith(byId) case final r?)
+            [n + 1, r.displayTitle, categoryLabel(r.category), d.cook]
+          else
+            [n + 1, d.title, d.category == null ? '' : categoryLabel(d.category!), d.cook],
+      ],
+      widths: const [16, 40, 20, 24],
+      boldRows: {labels.length + 1},
+      boldFirstColumn: true,
+      freezeHeader: false,
+    );
+  }
 
   static XlsxSheet _valuesSheet() {
     final cols = <List<String>>[
@@ -113,17 +147,23 @@ class ExcelForm {
     ], widths: const [22, 16, 14, 18]);
   }
 
-  /// Ricette (e, se c'è, la settimana) in un file .xlsx.
+  /// Ricette e, se ci sono, la pianificazione (foglio «Settimana») e i menù degli eventi (un foglio per
+  /// menù) in un file .xlsx.
   static Uint8List export(
     List<Recipe> recipes, {
     List<({String day, Meal meal, PlanEntry entry})> plan = const [],
+    List<MenuEvent> events = const [],
     Recipe? Function(String id)? byId,
-  }) =>
-      Xlsx.write([
-        ..._recipeSheets(recipes),
-        if (plan.isNotEmpty) _planSheet(plan, byId ?? (_) => null),
-        _valuesSheet(),
-      ]);
+  }) {
+    final look = byId ?? (String id) => recipes.where((r) => r.id == id).firstOrNull;
+    final used = <String>{tr('xls.sheetValues').toLowerCase(), tr('xls.sheetWeek').toLowerCase()};
+    return Xlsx.write([
+      ..._recipeSheets(recipes, used),
+      if (plan.isNotEmpty) _planSheet(plan, look),
+      for (final e in events) _menuSheet(e, e.dishLookup(look), used),
+      _valuesSheet(),
+    ]);
+  }
 
   /// Modulo vuoto con una ricetta d'esempio, da compilare.
   static Uint8List template() {
@@ -139,7 +179,26 @@ class ExcelForm {
       ],
       steps: [RecipeStep(text: tr('xls.exampleStep1')), RecipeStep(text: tr('xls.exampleStep2'))],
     );
-    return export([example]);
+    // Esempi di settimana (prossimo lunedì) e di menù, da copiare e cambiare.
+    final monday = weekStart(DateTime.now()).add(const Duration(days: 7));
+    final menu = MenuEvent(
+      title: tr('xls.exampleMenu'),
+      date: planDay(monday.add(const Duration(days: 5))),
+      location: tr('xls.exampleLocation'),
+      guests: 8,
+      dishes: [
+        EventDish(recipeId: example.id, title: example.title, cook: tr('xls.exampleCook')),
+        EventDish(title: tr('xls.exampleDish')),
+      ],
+    );
+    return export(
+      [example],
+      plan: [
+        (day: planDay(monday), meal: Meal.pranzo, entry: PlanEntry(recipeId: example.id, servings: 4)),
+        (day: planDay(monday.add(const Duration(days: 2))), meal: Meal.cena, entry: PlanEntry(recipeId: example.id, servings: 2)),
+      ],
+      events: [menu],
+    );
   }
 
   /// Menù di un evento in un file .xlsx: il menù (dati dell'evento e piatti con chi li prepara) e la lista
@@ -255,17 +314,69 @@ class ExcelForm {
   }
 
   /// Ricette del modulo: un foglio per ricetta (vedi sopra); gli altri fogli si saltano. Lancia
-  /// [FormatException] se il file non è un .xlsx o non contiene ricette.
-  static List<ImportedRecipe> importRecipes(Uint8List bytes) {
+  /// [FormatException] se il file non è un .xlsx o (senza [allowEmpty]) non contiene ricette.
+  static List<ImportedRecipe> importRecipes(Uint8List bytes, {bool allowEmpty = false}) {
     final book = Xlsx.read(bytes);
     final out = <ImportedRecipe>[];
     for (final rows in book.values) {
       final r = _readRecipeSheet(rows);
       if (r != null) out.add(ImportedRecipe(r, null));
     }
-    if (out.isEmpty) throw const FormatException('no recipes');
+    if (out.isEmpty && !allowEmpty) throw const FormatException('no recipes');
     return out;
   }
+
+  /// Menù del modulo: un foglio per menù (vedi sopra). I piatti con il titolo di una ricetta di [recipes]
+  /// diventano quella ricetta (con la sua copia per la spesa); gli altri restano scritti a nome.
+  static List<MenuEvent> importMenus(Uint8List bytes, List<Recipe> recipes) {
+    final book = Xlsx.read(bytes);
+    final byTitle = <String, Recipe>{
+      for (final r in recipes.reversed)
+        if (!r.deleted && r.category != RecipeCategory.menu) foldForSearch(r.title.trim()): r,
+    };
+    final out = <MenuEvent>[];
+    for (final rows in book.values) {
+      final mark = rows.indexWhere((r) => _cell(r, 0) == _dishesMark);
+      if (mark < 0) continue;
+      String field(int i) => i < mark ? _cell(rows[i], 1) : '';
+      final guests = _num(field(3));
+      final e = MenuEvent(
+        title: field(0),
+        date: _day(field(1)) ?? '',
+        location: field(2),
+        guests: guests == 0 ? 4 : guests.clamp(1, 999),
+        notes: field(4),
+      );
+      for (final row in rows.skip(mark + 1)) {
+        final title = _cell(row, 1);
+        if (title.isEmpty) continue;
+        final cook = _cell(row, 3);
+        final r = byTitle[foldForSearch(title)];
+        final d = r != null ? (EventDish()..copyFrom(r)) : EventDish(title: title, category: _category(_cell(row, 2)));
+        d.cook = cook.length > 40 ? cook.substring(0, 40) : cook;
+        e.dishes.add(d);
+      }
+      if (e.title.isNotEmpty || e.dishes.isNotEmpty) out.add(e);
+    }
+    return out;
+  }
+
+  /// Quanti fogli menù e quante righe della settimana ci sono nel file (per chiedere se importarli).
+  static ({int menus, int meals}) countExtras(Uint8List bytes) {
+    final book = Xlsx.read(bytes);
+    var menus = 0;
+    for (final rows in book.values) {
+      if (rows.any((r) => _cell(r, 0) == _dishesMark)) menus++;
+    }
+    final week = _weekRows(book);
+    final meals = week.skip(1).where((r) => _day(_cell(r, 0)) != null && _cell(r, 2).isNotEmpty).length;
+    return (menus: menus, meals: meals);
+  }
+
+  static List<List<String>> _weekRows(Map<String, List<List<String>>> book) => book.values.firstWhere(
+        (rows) => rows.skip(1).any((r) => _day(_cell(r, 0)) != null),
+        orElse: () => const [],
+      );
 
   static Recipe? _readRecipeSheet(List<List<String>> rows) {
     // Un foglio ricetta ha la riga «N.» dei passaggi e il titolo in B1.
@@ -306,12 +417,8 @@ class ExcelForm {
   /// trovano sono contate in `missing`.
   static ({List<({String day, Meal meal, PlanEntry entry})> entries, int missing}) importWeek(
       Uint8List bytes, List<Recipe> recipes) {
-    final book = Xlsx.read(bytes);
     // Il foglio della settimana: quello con una data nella prima colonna (dalla seconda riga).
-    final rows = book.values.firstWhere(
-      (rows) => rows.skip(1).any((r) => _day(_cell(r, 0)) != null),
-      orElse: () => const [],
-    );
+    final rows = _weekRows(Xlsx.read(bytes));
     final byTitle = <String, Recipe>{for (final r in recipes.reversed) if (!r.deleted) foldForSearch(r.title.trim()): r};
     final out = <({String day, Meal meal, PlanEntry entry})>[];
     var missing = 0;

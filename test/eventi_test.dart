@@ -169,6 +169,15 @@ void main() {
     expect(s.canEditEvent(MenuEvent()), isTrue);
   });
 
+  test('reimportare la stessa settimana non crea doppioni', () async {
+    final s = statoFinto(ricette: [lasagne])..purchasedPro = true;
+    final day = planDay(DateTime.now());
+    final entries = [(day: day, meal: Meal.pranzo, entry: PlanEntry(recipeId: 'p', servings: 4))];
+    await s.planImport(entries);
+    await s.planImport([(day: day, meal: Meal.pranzo, entry: PlanEntry(recipeId: 'p', servings: 4))]);
+    expect(s.plan.entries(day, Meal.pranzo), hasLength(1));
+  });
+
   for (final lingua in L10n.available) {
     testWidgets('$lingua, 320 px, testo ×1.3: elenco dei menù e scheda del menù senza overflow', (t) async {
       await t.runAsync(() => L10n.load(lingua));

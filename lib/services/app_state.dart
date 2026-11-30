@@ -1060,6 +1060,8 @@ class AppState extends ChangeNotifier {
   Future<int> planImport(List<({String day, Meal meal, PlanEntry entry})> entries) async {
     var skipped = 0;
     for (final e in entries) {
+      // Già nel piano (stesso giorno, pasto e ricetta, per esempio reimportando lo stesso file): si salta.
+      if (data.plan.entries(e.day, e.meal).any((x) => x.recipeId == e.entry.recipeId)) continue;
       final d = DateTime.tryParse(e.day);
       if (d == null || !canPlanWeek(d)) {
         skipped++;

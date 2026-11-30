@@ -459,11 +459,20 @@ Future<void> saveThenOfferShare(
     saved = await FilePicker.saveFile(fileName: fileName, bytes: bytes);
   } catch (_) {}
   if (!context.mounted) return;
+  showSavedSnack(context, saved != null, fileName, share);
+}
+
+/// Avviso dopo il salvataggio, con «Condividi»: si chiude da solo.
+void showSavedSnack(BuildContext context, bool saved, String fileName, VoidCallback share) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
-      content: Text(saved != null ? tr('shop.saved', {'name': fileName}) : tr('shop.notSaved')),
+      // Con un pulsante l'avviso resterebbe sullo schermo finché non lo si chiude: si chiude da solo dopo 8 s
+      // (e con la X prima).
+      persist: false,
+      showCloseIcon: true,
+      content: Text(saved ? tr('shop.saved', {'name': fileName}) : tr('shop.notSaved')),
       action: SnackBarAction(label: tr('backup.share'), onPressed: () => share()),
     ));
 }

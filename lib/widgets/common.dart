@@ -14,7 +14,8 @@ String fmtDate(DateTime? d) => d == null ? '—' : _dateFmt.format(d);
 void showSnack(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
+    // Sempre a tempo: nessun avviso resta sullo schermo.
+    ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 4), persist: false));
 }
 
 IconData categoryIcon(RecipeCategory c) => switch (c) {

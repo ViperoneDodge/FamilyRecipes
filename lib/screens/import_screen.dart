@@ -17,25 +17,74 @@ import '../widgets/common.dart';
 import 'pro_screen.dart';
 
 /// Sceglie un file di ricette (`.json` o il modulo Excel `.xlsx`) e apre l'anteprima dell'importazione.
+/// Dal modulo Excel si importano poi, se ci sono e si conferma, anche i menù e la pianificazione.
 Future<void> importRecipesFlow(BuildContext context, {String? bookId}) async {
   List<ImportedRecipe> items;
+  Uint8List? xlsx;
+  var extras = (menus: 0, meals: 0);
   try {
     final res = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['json', 'txt', 'xlsx']);
     final path = res?.files.single.path;
     if (path == null) return;
-    items = path.toLowerCase().endsWith('.xlsx')
-        ? ExcelForm.importRecipes(await File(path).readAsBytes())
-        : RecipeImport.parse(await File(path).readAsString());
+    if (path.toLowerCase().endsWith('.xlsx')) {
+      xlsx = await File(path).readAsBytes();
+      items = ExcelForm.importRecipes(xlsx, allowEmpty: true);
+      extras = ExcelForm.countExtras(xlsx);
+    } else {
+      items = RecipeImport.parse(await File(path).readAsString());
+    }
   } catch (_) {
     if (context.mounted) showSnack(context, tr('import.badFile'));
     return;
   }
   if (!context.mounted) return;
-  if (items.isEmpty) {
+  if (items.isEmpty && extras.menus == 0 && extras.meals == 0) {
     showSnack(context, tr('import.empty'));
     return;
   }
-  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ImportScreen(items: items, bookId: bookId)));
+  if (items.isNotEmpty) {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ImportScreen(items: items, bookId: bookId)));
+  }
+  if (xlsx != null && context.mounted && (extras.menus > 0 || extras.meals > 0)) {
+    await _importPlanAndMenus(context, xlsx, extras);
+  }
+}
+
+/// Menù e pianificazione dal modulo Excel (dopo le ricette, così i piatti trovano quelle appena importate).
+Future<void> _importPlanAndMenus(BuildContext context, Uint8List bytes, ({int menus, int meals}) extras) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('import.extrasTitle')),
+      content: Text(tr('import.extras', {'menus': extras.menus, 'meals': extras.meals})),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('common.ok'))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    final recipes = appState.recipes.where(appState.canOpen).toList();
+    var menus = 0, skipped = 0;
+    for (final e in ExcelForm.importMenus(bytes, recipes)) {
+      // Già presente (stesso nome e data, per esempio reimportando lo stesso file): si salta.
+      if (appState.events.any((x) => x.title.trim() == e.title.trim() && x.date == e.date)) continue;
+      (await appState.saveEvent(e)) ? menus++ : skipped++;
+    }
+    final week = ExcelForm.importWeek(bytes, recipes);
+    final notPlanned = await appState.planImport(week.entries);
+    skipped += notPlanned;
+    if (!context.mounted) return;
+    showSnack(context, tr('import.extrasDone', {
+      'menus': menus,
+      'meals': week.entries.length - notPlanned,
+      'missing': week.missing,
+    }));
+    if (skipped > 0) await showProOffer(context, tr('import.extrasPro'));
+  } catch (_) {
+    if (context.mounted) showSnack(context, tr('import.badFile'));
+  }
 }
 
 /// Esporta un ricettario (Le mie o un gruppo) in un file `.json` con le foto, da condividere o
@@ -58,14 +107,18 @@ Future<void> exportRecipesFlow(BuildContext context, {bool excel = false}) async
   }
   final list = book.isEmpty ? appState.recipes.where(appState.isPersonal).toList() : appState.groupRecipes(book);
   if (!context.mounted) return;
-  if (list.isEmpty) {
+  // Nel file Excel anche i menù (di «Le mie» quelli solo sul telefono, di un gruppo quelli del gruppo) e,
+  // per «Le mie», la pianificazione.
+  final events = excel ? appState.events.where((e) => e.bookId == (book!.isEmpty ? null : book)).toList() : const <MenuEvent>[];
+  final plan = excel && book.isEmpty ? _wholePlan() : const <({String day, Meal meal, PlanEntry entry})>[];
+  if (list.isEmpty && events.isEmpty && plan.isEmpty) {
     showSnack(context, tr('export.empty'));
     return;
   }
   final name = book.isEmpty ? tr('book.mine') : groups.firstWhere((g) => g.id == book).name;
   if (excel) {
-    await _shareXlsx(context, ExcelForm.export(list), 'ricettario-$name',
-        trn('export.shareText', list.length, {'name': name}));
+    await _shareXlsx(context, ExcelForm.export(list, plan: plan, events: events, byId: appState.recipeById),
+        'ricettario-$name', trn('export.shareText', list.length, {'name': name}));
     return;
   }
   try {
@@ -90,7 +143,17 @@ Future<void> exportRecipesFlow(BuildContext context, {bool excel = false}) async
   }
 }
 
-/// Modulo Excel vuoto (con una ricetta d'esempio) da compilare al computer e importare.
+/// Tutta la pianificazione, in ordine di giorno e pasto.
+List<({String day, Meal meal, PlanEntry entry})> _wholePlan() {
+  final days = appState.plan.days.keys.toList()..sort();
+  return [
+    for (final d in days)
+      for (final m in Meal.values)
+        for (final e in appState.plan.entries(d, m)) (day: d, meal: m, entry: e),
+  ];
+}
+
+/// Modulo Excel vuoto (con esempi di ricetta, settimana e menù) da compilare al computer e importare.
 Future<void> excelTemplateFlow(BuildContext context) =>
     _shareXlsx(context, ExcelForm.template(), 'FamilyRecipes-modulo', tr('xls.templateShare'));
 

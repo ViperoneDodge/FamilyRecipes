@@ -268,6 +268,16 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
 
 ## Prossima release
 
+- [x] **Avviso dopo l'esportazione che non spariva** (PDF/Excel: «Salvato sul telefono… Condividi»): con
+  Flutter 3.38 un avviso con un pulsante resta finché non lo si chiude. Ora `persist: false`, si chiude da solo
+  dopo 8 s (e con la X prima); anche `showSnack` ha durata esplicita (4 s). Controllati tutti gli avvisi:
+  era l'unico con un pulsante. Test: `test/avvisi_a_tempo_test.dart`.
+- [x] **Modulo Excel con menù e pianificazione**: *Esporta in Excel* di «Le mie» aggiunge il foglio
+  «Settimana» (tutta la pianificazione) e un foglio per ogni menù solo sul telefono; di un gruppo, i menù del
+  gruppo. Il *Modulo Excel da compilare* ha anche una settimana e un menù d'esempio. *Importa* legge pure
+  menù (piatti ritrovati per titolo tra le ricette, gli altri a nome) e settimana, dopo le ricette e con
+  conferma; reimportare lo stesso file non crea doppioni. Senza Pro valgono i limiti (3 menù, 2 settimane).
+  Test: `test/excel_menu_settimana_test.dart`.
 - [x] **Menù degli eventi, separati dalle ricette** (richiesta di Gianluca del 30/11, sul ramo di sviluppo):
   tre ambienti distinti: *ricette* per categoria, *Menù* (un evento: nome, data, luogo, commensali, piatti
   presi dall'app o scritti a nome, ognuno con chi lo prepara, note) e *Settimana* (pianificazione).
