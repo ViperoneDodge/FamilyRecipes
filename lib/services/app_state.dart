@@ -890,6 +890,9 @@ class AppState extends ChangeNotifier {
         data.plan.days[d.key] = {for (final m in d.value.entries) m.key: List.of(m.value)};
       }
       data.plan.extraMeals.addAll(plan.extraMeals);
+      // Menù degli eventi: si riprendono quelli che non ci sono.
+      final have = {for (final e in data.plan.events) e.id};
+      data.plan.events.addAll(plan.events.where((e) => !have.contains(e.id)));
       await _persist();
     }
     if (n > 0 || plan != null) {
@@ -950,6 +953,39 @@ class AppState extends ChangeNotifier {
     final l = data.plan.days[day]?[meal];
     if (l != null && index >= 0 && index < l.length) l[index].setCook(id, name);
     return _savePlan();
+  }
+
+  // ---- Menù degli eventi ----
+
+  /// Menù degli eventi: prima i prossimi (dal più vicino), poi quelli senza data, infine i passati.
+  List<MenuEvent> get events {
+    final today = planDay(DateTime.now());
+    int rank(MenuEvent e) => e.date.isEmpty ? 1 : (e.date.compareTo(today) >= 0 ? 0 : 2);
+    return [...data.plan.events]..sort((a, b) {
+        final r = rank(a).compareTo(rank(b));
+        if (r != 0) return r;
+        return rank(a) == 2 ? b.date.compareTo(a.date) : a.date.compareTo(b.date);
+      });
+  }
+
+  MenuEvent? eventById(String id) => data.plan.events.where((e) => e.id == id).firstOrNull;
+
+  Future<void> saveEvent(MenuEvent e) {
+    e.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    final i = data.plan.events.indexWhere((x) => x.id == e.id);
+    i < 0 ? data.plan.events.add(e) : data.plan.events[i] = e;
+    return _savePlan();
+  }
+
+  Future<void> deleteEvent(String id) {
+    data.plan.events.removeWhere((e) => e.id == id);
+    return _savePlan();
+  }
+
+  /// Nomi già usati per chi prepara (eventi e pianificazione), da riproporre.
+  List<String> get knownCooks {
+    final s = {...data.plan.cooks, for (final e in data.plan.events) ...e.cooks};
+    return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
   /// Colazione e spuntini in più (pranzo e cena ci sono sempre).

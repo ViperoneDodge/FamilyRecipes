@@ -142,6 +142,127 @@ class PdfExport {
     return doc.save();
   }
 
+  /// Voce della lista della spesa, con la casella da spuntare.
+  static pw.Widget _shopItem(ShoppingItem i) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 5),
+        decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line, width: 0.6))),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Container(
+            width: 10,
+            height: 10,
+            margin: const pw.EdgeInsets.only(top: 2, right: 8),
+            decoration: pw.BoxDecoration(border: pw.Border.all(color: _muted, width: 0.8)),
+          ),
+          pw.Expanded(
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text(i.name, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _ink)),
+              pw.Text(i.recipes.join(', '), style: const pw.TextStyle(fontSize: 8, color: _muted)),
+            ]),
+          ),
+          pw.SizedBox(width: 8),
+          pw.Text(i.amountText, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _ink)),
+        ]),
+      );
+
+  /// PDF del menù di un evento: prima il menù (data, luogo, commensali, piatti e chi li prepara), poi la
+  /// lista della spesa dei piatti presi dall'app, divisa per persona se a preparare sono in più.
+  /// [shopping]: persona ('' = senza nome, null = tutti insieme) → voci.
+  static Future<Uint8List> buildEvent({
+    required MenuEvent event,
+    required Recipe? Function(String id) byId,
+    required Map<String?, List<ShoppingItem>> shopping,
+    required String Function(String? cook) cookLabel,
+  }) async {
+    final base = await _asset('NotoSans-Regular.ttf');
+    final bold = await _asset('NotoSans-Bold.ttf');
+    final hand = _latin.contains(L10n.code) ? await _asset('PatrickHand-Regular.ttf') : bold;
+    final theme = pw.ThemeData.withFont(base: base, bold: bold, fontFallback: await _fallback());
+    final title = event.displayTitle;
+    final doc = pw.Document(title: title, creator: 'FamilyRecipes', theme: theme);
+    final pageTheme = pw.PageTheme(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 30),
+      buildBackground: (ctx) => pw.FullPage(ignoreMargins: true, child: pw.Container(color: _paper)),
+    );
+    pw.Widget footer(pw.Context ctx) => pw.Container(
+          alignment: pw.Alignment.centerRight,
+          margin: const pw.EdgeInsets.only(top: 6),
+          child: pw.Text('$title · ${ctx.pageNumber} / ${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8, color: _muted)),
+        );
+    String when() {
+      final d = event.day;
+      if (d == null) return tr('event.noDate');
+      try {
+        return DateFormat('EEEE d MMMM y', L10n.code).format(d);
+      } catch (_) {
+        return fmtDate(d);
+      }
+    }
+
+    pw.Widget info(String label, String value) => pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          child: pw.RichText(
+            text: pw.TextSpan(children: [
+              pw.TextSpan(text: '$label: ', style: pw.TextStyle(fontSize: 11, color: _muted, fontWeight: pw.FontWeight.bold)),
+              pw.TextSpan(text: value, style: const pw.TextStyle(fontSize: 11, color: _ink)),
+            ]),
+          ),
+        );
+    pw.Widget cell(String t, {bool head = false}) => pw.Padding(
+          padding: const pw.EdgeInsets.all(5),
+          child: pw.Text(t, style: pw.TextStyle(fontSize: head ? 10 : 11, color: _ink, fontWeight: head ? pw.FontWeight.bold : null)),
+        );
+
+    doc.addPage(pw.MultiPage(
+      pageTheme: pageTheme,
+      footer: footer,
+      build: (ctx) => [
+        pw.Text(title, style: pw.TextStyle(font: hand, fontSize: 32, color: _accent)),
+        pw.SizedBox(height: 6),
+        info(tr('event.date'), when()),
+        if (event.location.trim().isNotEmpty) info(tr('event.location'), event.location.trim()),
+        info(tr('event.guests'), '${event.guests}'),
+        pw.SizedBox(height: 10),
+        pw.Table(
+          border: pw.TableBorder.all(color: _line, width: 0.8),
+          columnWidths: const {0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(1.5), 2: pw.FlexColumnWidth(1.6)},
+          children: [
+            pw.TableRow(decoration: const pw.BoxDecoration(color: _line), children: [
+              cell(tr('event.dish'), head: true),
+              cell(tr('recipe.category'), head: true),
+              cell(tr('plan.cooks'), head: true),
+            ]),
+            for (final d in event.dishes)
+              pw.TableRow(children: [
+                cell(d.recipeId != null && byId(d.recipeId!) != null ? byId(d.recipeId!)!.displayTitle : d.title),
+                cell(d.recipeId != null && byId(d.recipeId!) != null ? categoryLabel(byId(d.recipeId!)!.category) : ''),
+                cell(d.cook.isEmpty ? '' : d.cook),
+              ]),
+          ],
+        ),
+        if (event.notes.trim().isNotEmpty) ...[
+          pw.SizedBox(height: 12),
+          for (final part in _chunks(event.notes.trim())) pw.Text(part, style: _paragraph),
+        ],
+      ],
+    ));
+    for (final e in shopping.entries) {
+      if (e.value.isEmpty) continue;
+      doc.addPage(pw.MultiPage(
+        pageTheme: pageTheme,
+        footer: footer,
+        build: (ctx) => [
+          pw.Text(e.key == null ? tr('shop.title') : tr('shop.forCook', {'name': cookLabel(e.key)}),
+              style: pw.TextStyle(font: hand, fontSize: 28, color: _accent)),
+          pw.Text('$title · ${tr('recipe.people', {'n': event.guests})}', style: const pw.TextStyle(fontSize: 10, color: _muted)),
+          pw.SizedBox(height: 10),
+          for (final i in e.value) _shopItem(i),
+        ],
+      ));
+    }
+    return doc.save();
+  }
+
   /// PDF della settimana: tabella giorni × pasti e lista della spesa (con le caselle da spuntare).
   static Future<Uint8List> buildWeek({
     required String title,

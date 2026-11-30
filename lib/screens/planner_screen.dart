@@ -180,19 +180,15 @@ class _PlannerTabState extends State<PlannerTab> {
 
   Widget _entryChip(BuildContext context, String day, Meal meal, int i, PlanEntry e) {
     final r = appState.recipeById(e.recipeId);
-    final who = cooksText(e);
     return InputChip(
-      label: Text(
-          '${r?.displayTitle ?? tr('plan.gone')} · ${trn('plan.portions', e.servings)}${who.isEmpty ? '' : ' · $who'}',
+      label: Text('${r?.displayTitle ?? tr('plan.gone')} · ${trn('plan.portions', e.servings)}',
           overflow: TextOverflow.ellipsis),
-      avatar: who.isEmpty ? null : const Icon(Icons.person_outline, size: 18),
-      onPressed: r == null || _locked
+      onPressed: _locked
           ? null
-          : () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => _EntrySheet(day: day, meal: meal, index: i),
-              ),
+          : () async {
+              final n = await askServings(context, e.servings);
+              if (n != null) await appState.planSetServings(day, meal, i, n);
+            },
       onDeleted: () => appState.planRemove(day, meal, i),
       deleteButtonTooltipMessage: tr('common.delete'),
     );
@@ -262,126 +258,6 @@ class _PlannerTabState extends State<PlannerTab> {
       if (context.mounted) showSnack(context, tr('import.badFile'));
     }
   }
-}
-
-/// Nomi di chi prepara qualcosa nella voce, senza ripetizioni ("Anna, Marco").
-String cooksText(PlanEntry e) => {...e.cooks.values}.join(', ');
-
-/// Voce del piano: porzioni e chi prepara cosa (per un menù, portata per portata).
-class _EntrySheet extends StatelessWidget {
-  final String day;
-  final Meal meal;
-  final int index;
-  const _EntrySheet({required this.day, required this.meal, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: appState,
-      builder: (context, _) {
-        final list = appState.plan.entries(day, meal);
-        if (index >= list.length) return const SizedBox.shrink();
-        final e = list[index];
-        final r = appState.recipeById(e.recipeId);
-        if (r == null) return const SizedBox.shrink();
-        final courses = r.category == RecipeCategory.menu ? r.menuCourses : const <MenuCourse>[];
-        final scheme = Theme.of(context).colorScheme;
-        Widget who(String id, String title, {String inherited = ''}) {
-          final name = e.cookOf(id);
-          return ListTile(
-            dense: true,
-            leading: const Icon(Icons.person_outline),
-            title: Text(title),
-            trailing: Text(
-              name.isNotEmpty ? name : (inherited.isNotEmpty ? inherited : tr('plan.cookNone')),
-              style: TextStyle(
-                fontWeight: name.isNotEmpty ? FontWeight.w700 : FontWeight.normal,
-                color: name.isNotEmpty ? null : scheme.onSurfaceVariant,
-              ),
-            ),
-            onTap: () async {
-              final n = await askCook(context, name);
-              if (n != null) await appState.planSetCook(day, meal, index, id, n);
-            },
-          );
-        }
-
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(r.displayTitle, style: const TextStyle(fontFamily: handFont, fontSize: 24)),
-              ),
-              ListTile(
-                leading: const Icon(Icons.people_outline),
-                title: Text(tr('plan.portionsTitle')),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    onPressed: e.servings > 1 ? () => appState.planSetServings(day, meal, index, e.servings - 1) : null,
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text('${e.servings}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                  IconButton(
-                    onPressed: e.servings < 99 ? () => appState.planSetServings(day, meal, index, e.servings + 1) : null,
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                ]),
-              ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(tr('plan.cooks'), style: TextStyle(fontWeight: FontWeight.w700, color: NotebookColors.of(context).accent)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-                child: Text(tr(courses.isEmpty ? 'plan.cookInfo' : 'plan.cooksInfo'),
-                    style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
-              ),
-              if (courses.isEmpty)
-                who(r.id, tr('plan.cookTitle'))
-              else ...[
-                who(r.id, tr('plan.wholeMenu')),
-                for (final c in courses) who(c.key, c.titleWith(appState.courseRecipe(c)), inherited: e.cookOf(r.id)),
-              ],
-            ]),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Nome di chi prepara: si scrive o si sceglie tra quelli già usati. '' = nessuno; null = annullato.
-Future<String?> askCook(BuildContext context, String initial) {
-  final c = TextEditingController(text: initial);
-  final known = appState.plan.cooks;
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(tr('plan.cookTitle')),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        TextField(
-          controller: c,
-          autofocus: known.isEmpty,
-          maxLength: 40,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(hintText: tr('plan.cookHint')),
-          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
-        if (known.isNotEmpty)
-          Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final n in known) ActionChip(label: Text(n), onPressed: () => Navigator.pop(ctx, n)),
-          ]),
-      ]),
-      actions: [
-        if (initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, ''), child: Text(tr('plan.cookNone'))),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
-        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('common.ok'))),
-      ],
-    ),
-  );
 }
 
 /// Elenco delle ricette (apribili) con la ricerca, per scegliere quella del pasto.

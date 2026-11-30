@@ -87,7 +87,9 @@ class CategoryTabs extends StatelessWidget {
     Widget row(List<RecipeCategory?> cats, {required bool back}) => Padding(
           padding: EdgeInsets.symmetric(horizontal: back ? 8 : 0),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final c in cats) Expanded(child: _tab(context, c, nb, dark, back: back)),
+            // I vecchi menù (ora i menù sono a parte) si vedono solo se ce ne sono ancora.
+            for (final c in cats)
+              if (c != RecipeCategory.menu || count(c) > 0 || selected == c) Expanded(child: _tab(context, c, nb, dark, back: back)),
           ]),
         );
     return Stack(children: [
@@ -124,14 +126,17 @@ class CategoryTabs extends StatelessWidget {
                   borderSide: BorderSide(color: nb.paper, width: 2.5),
                   insets: const EdgeInsets.symmetric(horizontal: 1.2))
               : null,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(_tabIcon(c), size: 16, color: ink),
-            FittedBox(
+          // Tutta la linguetta si rimpicciolisce se serve (testo grande, linguette larghe e basse).
+          child: Center(
+            child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(_tabLabel(c),
-                  maxLines: 1, style: TextStyle(fontFamily: handFont, fontSize: 17, height: 1.05, color: ink)),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(_tabIcon(c), size: 16, color: ink),
+                Text(_tabLabel(c),
+                    maxLines: 1, style: TextStyle(fontFamily: handFont, fontSize: 17, height: 1.05, color: ink)),
+              ]),
             ),
-          ]),
+          ),
         ));
   }
 }
@@ -159,7 +164,7 @@ class VerticalCategoryTabs extends StatelessWidget {
         Positioned(left: 0, top: 0, bottom: 0, child: Container(width: 1.5, color: nb.line)),
         Column(children: [
           for (final c in <RecipeCategory?>[null, ...RecipeCategory.values])
-            Expanded(child: _tab(context, c, nb, dark)),
+            if (c != RecipeCategory.menu || count(c) > 0 || selected == c) Expanded(child: _tab(context, c, nb, dark)),
         ]),
       ]),
     );

@@ -10,6 +10,7 @@ import '../models.dart';
 import '../services/photo_tools.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dish_picker.dart';
 import 'photo_crop_screen.dart';
 import 'pro_screen.dart';
 
@@ -268,7 +269,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     final picked = await showModalBottomSheet<MenuCourse>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => FractionallySizedBox(heightFactor: 0.85, child: _CoursePicker(options: options)),
+      builder: (ctx) => FractionallySizedBox(heightFactor: 0.85, child: DishPicker(options: options)),
     );
     if (picked != null) setState(() => r.menuCourses.add(picked));
   }
@@ -393,7 +394,9 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
       Text(tr('edit.category'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, children: [
+        // I menù si creano a parte («Nuovo menù»): qui solo per i vecchi menù già salvati come ricetta.
         for (final c in RecipeCategory.values)
+          if (c != RecipeCategory.menu || r.category == RecipeCategory.menu)
           ChoiceChip(
             avatar: Icon(categoryIcon(c), size: 18),
             label: Text(categoryLabel(c)),
@@ -708,93 +711,6 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
           ),
         ]),
       ),
-    );
-  }
-}
-
-/// Scelta di una portata: una ricetta di qualunque categoria o ricettario (con la ricerca) oppure il nome
-/// di un piatto che non è nel ricettario.
-class _CoursePicker extends StatefulWidget {
-  final List<Recipe> options;
-  const _CoursePicker({required this.options});
-
-  @override
-  State<_CoursePicker> createState() => _CoursePickerState();
-}
-
-class _CoursePickerState extends State<_CoursePicker> {
-  final _q = TextEditingController();
-
-  @override
-  void dispose() {
-    _q.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = _q.text.trim();
-    final list = widget.options.where((r) => r.matchesSearch(text)).toList()
-      ..sort((a, b) => a.category.index.compareTo(b.category.index));
-    final nb = NotebookColors.of(context);
-    return SafeArea(
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(tr('edit.pickCourse'), style: const TextStyle(fontFamily: handFont, fontSize: 24)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: TextField(
-            controller: _q,
-            maxLength: 120,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (v) {
-              if (v.trim().isNotEmpty) Navigator.pop(context, MenuCourse(title: v.trim()));
-            },
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('edit.courseSearch'), counterText: ''),
-          ),
-        ),
-        if (text.isNotEmpty)
-          ListTile(
-            leading: Icon(Icons.edit_outlined, color: nb.accent),
-            title: Text(tr('edit.courseUseName', {'name': text})),
-            subtitle: Text(tr('edit.courseByName')),
-            onTap: () => Navigator.pop(context, MenuCourse(title: text)),
-          ),
-        const Divider(height: 1),
-        Expanded(
-          child: list.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(widget.options.isEmpty ? tr('edit.noCourses') : tr('search.none'), textAlign: TextAlign.center),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: list.length,
-                  itemBuilder: (ctx, i) {
-                    final o = list[i];
-                    final head = i == 0 || list[i - 1].category != o.category;
-                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (head)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-                          child: Text(categoryLabel(o.category), style: TextStyle(fontWeight: FontWeight.w700, color: nb.accent)),
-                        ),
-                      ListTile(
-                        dense: true,
-                        leading: RecipeThumb(recipe: o, size: 40),
-                        title: Text(o.displayTitle),
-                        subtitle: appState.isCloud ? Text(appState.bookLabel(o)) : null,
-                        onTap: () => Navigator.pop(ctx, MenuCourse(id: o.id, title: o.displayTitle)),
-                      ),
-                    ]);
-                  },
-                ),
-        ),
-      ]),
     );
   }
 }

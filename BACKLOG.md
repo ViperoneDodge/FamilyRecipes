@@ -268,6 +268,20 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
 
 ## Prossima release
 
+- [x] **Menù degli eventi, separati dalle ricette** (richiesta di Gianluca del 30/11, sul ramo di sviluppo):
+  tre ambienti distinti: *ricette* per categoria, *Menù* (un evento: nome, data, luogo, commensali, piatti
+  presi dall'app o scritti a nome, ognuno con chi lo prepara, note) e *Settimana* (pianificazione).
+  - «Nuovo menù» accanto a «Nuova ricetta»; nuova scheda *Menù* in basso (prossimi, senza data, passati).
+  - La categoria «Menù completi» non si sceglie più per le ricette nuove; i vecchi menù-ricetta restano
+    leggibili e la loro linguetta si vede solo se ce ne sono.
+  - Esportazione PDF/Excel: prima il menù (data, luogo, commensali, piatto, tipo, chi prepara, note), poi la
+    lista della spesa dei soli piatti presi dall'app, sulle porzioni dei commensali, divisa per persona se
+    a preparare sono in più.
+  - Salvati sul telefono insieme alla pianificazione (`MealPlan.events`, entrano nei backup e nel ripristino).
+  - Pianificazione tornata semplice (tocco = porzioni): il «chi prepara cosa» ora è nei menù.
+  - Linguette delle categorie: con testo grande si rimpiccioliscono invece di uscire dal bordo.
+  - Da decidere: i menù sono liberi o solo Pro? (ora liberi); condividerli nei gruppi?
+
 - [x] **Menù diviso tra più persone** (sul ramo di sviluppo, non ancora in una versione): nella pianificazione
   si tocca una voce e si sceglie *chi prepara cosa* (tutto il menù o portata per portata; senza un nome suo
   la portata va a chi prepara il menù). La lista della spesa si filtra per persona (*Tutti*, ogni nome,

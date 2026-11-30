@@ -69,15 +69,6 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       final errori = _errori(t);
       expect(find.byType(InputChip), findsWidgets);
-      // Scheda della voce del menù: porzioni e chi prepara ogni portata.
-      final chip = find.ancestor(of: find.textContaining('Pranzo della domenica'), matching: find.byType(InputChip));
-      await t.tap(chip);
-      await t.pump(const Duration(milliseconds: 400));
-      errori.addAll(_errori(t).map((e) => 'voce: $e'));
-      expect(find.text(tr('plan.wholeMenu')), findsOneWidget);
-      expect(find.text('Gianfranco Bartolomeo'), findsOneWidget);
-      Navigator.of(t.element(find.text(tr('plan.wholeMenu')))).pop();
-      await t.pump(const Duration(milliseconds: 400));
       await t.pumpWidget(_app(ShoppingScreen(start: start)));
       await t.pump(const Duration(milliseconds: 300));
       errori.addAll(_errori(t).map((e) => 'spesa: $e'));

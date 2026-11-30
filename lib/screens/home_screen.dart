@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/recipe_browser.dart';
 import 'family_screen.dart';
 import 'new_recipe.dart';
+import 'events_screen.dart';
 import 'planner_screen.dart';
 import 'pro_screen.dart';
 import 'suggest_screen.dart';
@@ -29,8 +30,10 @@ class _HomeScreenState extends State<HomeScreen> {
   RecipeCategory? _myCategory;
   RecipeCategory? _favCategory;
 
-  // Schede: 0 Le mie, 1 Gruppi, 2 Suggerimento, 3 Pianificazione.
+  // Schede: 0 Le mie, 1 Gruppi, 2 Suggerimento, 3 Pianificazione, 4 Menù degli eventi
+  // (in basso l'ordine è: ricette, gruppi, suggerimento, menù, settimana).
   static const int _planTab = 3;
+  static const int _eventsTab = 4;
 
   String? _selectedId;
   List<String> _selectedSeq = const [];
@@ -143,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final titles = [tr('book.mine'), tr('tab.family'), tr('tab.suggest'), tr('plan.title')];
+        final titles = [tr('book.mine'), tr('tab.family'), tr('tab.suggest'), tr('plan.title'), tr('event.title')];
         final body = switch (_tab) {
           1 => FamilyTab(
               onOpen: _openDetail,
@@ -156,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ProTeaser(icon: Icons.soup_kitchen_outlined, text: tr('pro.reasonChef')),
                 ]),
           _planTab => const PlannerTab(),
+          _eventsTab => const EventsTab(),
           _ => _myTab(),
         };
         final mine = appState.myRecipes;
@@ -193,13 +197,30 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           body: NotebookPage(child: body),
-          floatingActionButton: _tab == 0
-              ? FloatingActionButton.extended(
+          // «Nuova ricetta» e, accanto, «Nuovo menù» (i menù degli eventi sono a parte dalle ricette).
+          floatingActionButton: switch (_tab) {
+            0 => Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.end, children: [
+                FloatingActionButton.extended(
+                  heroTag: 'newEvent',
+                  onPressed: () => newEventFlow(context),
+                  icon: const Icon(Icons.restaurant_menu),
+                  label: Text(tr('event.new')),
+                ),
+                FloatingActionButton.extended(
+                  heroTag: 'newRecipe',
                   onPressed: () => _openAdd(),
                   icon: const Icon(Icons.add),
                   label: Text(tr('recipe.new')),
-                )
-              : null,
+                ),
+              ]),
+            _eventsTab when appState.events.isNotEmpty => FloatingActionButton.extended(
+                heroTag: 'newEvent',
+                onPressed: () => newEventFlow(context),
+                icon: const Icon(Icons.add),
+                label: Text(tr('event.new')),
+              ),
+            _ => null,
+          },
           bottomNavigationBar: _bottomBar(context),
         );
         return _twoPane ? scaffold : TableclothBackground(child: scaffold);
@@ -226,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 64,
+                  width: 56,
                   height: 32,
                   decoration: BoxDecoration(
                     color: sel ? nb.paper : Colors.transparent,
@@ -263,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
           item(0, Icons.edit_note_outlined, Icons.edit_note, tr('tab.mine')),
           item(1, Icons.groups_outlined, Icons.groups, tr('tab.family')),
           item(2, Icons.soup_kitchen_outlined, Icons.soup_kitchen, tr('tab.tonight')),
+          item(_eventsTab, Icons.restaurant_menu_outlined, Icons.restaurant_menu, tr('event.tab')),
           item(_planTab, Icons.calendar_month_outlined, Icons.calendar_month, tr('tab.plan')),
         ]),
       ),

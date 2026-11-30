@@ -442,10 +442,14 @@ class MealPlan {
   /// Settimane (il loro lunedì, "2026-11-30") usate per la prova gratuita, senza Pro.
   Set<String> trialWeeks;
 
-  MealPlan({Set<Meal>? extraMeals, Map<String, Map<Meal, List<PlanEntry>>>? days, Set<String>? trialWeeks})
+  /// Menù degli eventi (salvati insieme alla pianificazione: stesso file e stessi backup).
+  List<MenuEvent> events;
+
+  MealPlan({Set<Meal>? extraMeals, Map<String, Map<Meal, List<PlanEntry>>>? days, Set<String>? trialWeeks, List<MenuEvent>? events})
       : extraMeals = extraMeals ?? {},
         days = days ?? {},
-        trialWeeks = trialWeeks ?? {};
+        trialWeeks = trialWeeks ?? {},
+        events = events ?? [];
 
   /// Pasti mostrati, in ordine.
   List<Meal> get meals => [for (final m in Meal.values) if (baseMeals.contains(m) || extraMeals.contains(m)) m];
@@ -482,6 +486,7 @@ class MealPlan {
   Map<String, dynamic> toJson() => {
         'extra': [for (final m in extraMeals) m.name],
         'trial': trialWeeks.toList(),
+        if (events.isNotEmpty) 'events': [for (final e in events) e.toJson()],
         'days': {
           for (final d in days.entries)
             d.key: {for (final m in d.value.entries) m.key.name: [for (final e in m.value) e.toJson()]},
@@ -496,6 +501,7 @@ class MealPlan {
       if (meal != null && !baseMeals.contains(meal)) p.extraMeals.add(meal);
     }
     p.trialWeeks.addAll(_strings(v['trial']).take(10));
+    p.events.addAll(_maps(v['events']).take(500).map(MenuEvent.fromJson).whereType<MenuEvent>());
     final days = v['days'];
     if (days is Map) {
       for (final d in days.entries) {
@@ -511,6 +517,100 @@ class MealPlan {
       }
     }
     return p;
+  }
+}
+
+/// Un piatto del menù di un evento: una ricetta dell'app ([recipeId]) o solo un nome, e chi lo prepara.
+class EventDish {
+  String? recipeId;
+
+  /// Titolo scritto (o quello della ricetta quando è stata scelta: serve se la ricetta non c'è più).
+  String title;
+
+  /// Chi lo prepara ('' = nessuno).
+  String cook;
+
+  EventDish({this.recipeId, this.title = '', this.cook = ''});
+
+  Map<String, dynamic> toJson() => {if (recipeId != null) 'recipe': recipeId, 'title': title, if (cook.isNotEmpty) 'cook': cook};
+
+  static EventDish? fromJson(Map<String, dynamic> j) {
+    final id = _optStr(j['recipe']);
+    final t = _str(j['title']).trim();
+    if ((id == null || id.isEmpty) && t.isEmpty) return null;
+    String cut(String v, int n) => v.length > n ? v.substring(0, n) : v;
+    return EventDish(recipeId: id == null || id.isEmpty ? null : id, title: cut(t, 120), cook: cut(_str(j['cook']).trim(), 40));
+  }
+}
+
+/// Menù di un evento (una cena, una festa): data, luogo, commensali e piatti, ognuno con chi lo prepara.
+/// È separato dalle ricette e dalla pianificazione della settimana; resta sul telefono (entra nei backup).
+class MenuEvent {
+  String id;
+  String title;
+
+  /// Giorno ("2026-12-24"), '' se non ancora deciso.
+  String date;
+  String location;
+  int guests;
+  List<EventDish> dishes;
+  String notes;
+  int updatedAt;
+
+  MenuEvent({
+    String? id,
+    this.title = '',
+    this.date = '',
+    this.location = '',
+    this.guests = 4,
+    List<EventDish>? dishes,
+    this.notes = '',
+    int? updatedAt,
+  })  : id = id ?? newId(),
+        dishes = dishes ?? [],
+        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
+
+  String get displayTitle => title.trim().isEmpty ? tr('event.untitled') : title.trim();
+
+  DateTime? get day => DateTime.tryParse(date);
+
+  /// Persone che preparano qualcosa, in ordine alfabetico.
+  List<String> get cooks {
+    final s = {for (final d in dishes) if (d.cook.isNotEmpty) d.cook};
+    return s.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  /// Piatti presi dall'app come voci per la lista della spesa (porzioni = commensali, con chi li prepara).
+  List<PlanEntry> get shoppingEntries => [
+        for (final d in dishes)
+          if (d.recipeId != null) PlanEntry(recipeId: d.recipeId!, servings: guests, cooks: {if (d.cook.isNotEmpty) d.recipeId!: d.cook}),
+      ];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'date': date,
+        'location': location,
+        'guests': guests,
+        'dishes': [for (final d in dishes) d.toJson()],
+        'notes': notes,
+        'updatedAt': updatedAt,
+      };
+
+  static MenuEvent? fromJson(Map<String, dynamic> j) {
+    final id = _optStr(j['id']);
+    if (id == null || id.isEmpty) return null;
+    final g = _int(j['guests']);
+    return MenuEvent(
+      id: id,
+      title: _str(j['title']),
+      date: _str(j['date']),
+      location: _str(j['location']),
+      guests: g < 1 ? 1 : (g > 999 ? 999 : g),
+      dishes: _maps(j['dishes']).map(EventDish.fromJson).whereType<EventDish>().toList(),
+      notes: _str(j['notes']),
+      updatedAt: _int(j['updatedAt']),
+    );
   }
 }
 

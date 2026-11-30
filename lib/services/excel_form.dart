@@ -142,6 +142,50 @@ class ExcelForm {
     return export([example]);
   }
 
+  /// Menù di un evento in un file .xlsx: il menù (dati dell'evento e piatti con chi li prepara) e la lista
+  /// della spesa, un foglio per persona se a preparare sono in più ([shopping]: persona → voci).
+  static Uint8List exportEvent(
+    MenuEvent event,
+    Recipe? Function(String id) byId,
+    Map<String?, List<ShoppingItem>> shopping,
+    String Function(String? cook) cookLabel,
+  ) {
+    final names = <String>{};
+    String unique(String n) {
+      var s = n.length > 31 ? n.substring(0, 31) : n;
+      for (var i = 2; !names.add(s.toLowerCase()); i++) {
+        s = '${n.length > 28 ? n.substring(0, 28) : n} $i';
+      }
+      return s;
+    }
+
+    return Xlsx.write([
+      XlsxSheet(unique(tr('xls.menu')), [
+        [tr('event.name'), event.displayTitle],
+        [tr('event.date'), event.date],
+        [tr('event.location'), event.location],
+        [tr('event.guests'), event.guests],
+        [],
+        [tr('event.dish'), tr('recipe.category'), tr('plan.cooks')],
+        for (final d in event.dishes)
+          if (d.recipeId != null && byId(d.recipeId!) != null)
+            [byId(d.recipeId!)!.displayTitle, categoryLabel(byId(d.recipeId!)!.category), d.cook]
+          else
+            [d.title, '', d.cook],
+        if (event.notes.trim().isNotEmpty) ...[
+          [],
+          [tr('event.notes'), event.notes.trim()],
+        ],
+      ], widths: const [34, 22, 24], freezeHeader: false, boldFirstColumn: true, boldRows: const {5}),
+      for (final e in shopping.entries)
+        if (e.value.isNotEmpty)
+          XlsxSheet(unique(e.key == null ? tr('shop.title') : cookLabel(e.key)), [
+            [tr('xls.ingredient'), tr('xls.amount'), tr('shop.usedIn')],
+            for (final i in e.value) [i.name, i.amountText, i.recipes.join(', ')],
+          ], widths: const [28, 22, 50]),
+    ]);
+  }
+
   /// Settimana e lista della spesa in un file .xlsx.
   static Uint8List exportWeek(
     List<({String day, Meal meal, PlanEntry entry})> plan,
