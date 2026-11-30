@@ -266,6 +266,11 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
 - Test del codice sviluppatore con un codice di prova; limiti alla dimensione decompressa di zip e xlsx.
 - Da fare prima del rilascio: nuovo codice sviluppatore.
 
+## Versione 1.12.0 (build 24)
+
+Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le voci qui sotto segnate [x]
+(menù degli eventi, QR, gruppi, Excel con menù e settimana, avvisi a tempo).
+
 ## Prossima release
 
 - [x] **Avviso dopo l'esportazione che non spariva** (PDF/Excel: «Salvato sul telefono… Condividi»): con
