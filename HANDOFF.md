@@ -1,87 +1,120 @@
-# HANDOFF – FamilyRecipes (29/11/2026)
+# HANDOFF – FamilyRecipes (02/12/2026)
 
 Passaggio di consegne tra sessioni di Claude Code. Niente segreti qui: chiavi e password le ha Gianluca.
+Si lavora per Gianluca, in italiano, risposte brevi.
 
 ## Dove lavorare
-- Repository **privato** `ViperoneDodge/FamilyRecipes`. Ramo di sviluppo: `claude/familyrecipes-app-7nxavy`.
-- **La 1.11.3 è solo sul ramo di sviluppo**, NON su `main` (3 commit avanti: c3e5213, ff174ea, 632c615).
-  Su `main` c'è la 1.11.2 (44a37dc). Un push su `main` avvia la build Android e crea una Release:
-  **non pubblicare senza l'OK esplicito di Gianluca** (il 29/11 ha detto: oggi niente).
-- Per rilasciare: `git push origin HEAD:main` dal ramo di sviluppo, poi avviare a mano il workflow iPhone.
+- Repository **privato** `ViperoneDodge/FamilyRecipes`.
+- Rami:
+  - `main` = **1.12.0+24** (commit d156736): è la versione dell'AAB e di TestFlight.
+  - `claude/familyrecipes-app-7nxavy` = ramo di sviluppo, **main + commit del prossimo rilascio** (vedi sotto).
+  - `build-log` = solo il log dell'ultimo build Android (lo scrive `build.yml`), niente codice.
+- **Un push su `main` avvia subito il build Android e crea una Release**: farlo solo con l'OK di Gianluca.
+  Per rilasciare: alzare la versione, `git push origin HEAD:main` dal ramo di sviluppo, poi (se serve) avviare a
+  mano il workflow iPhone. I workflow si avviano anche con
+  `gh api -X POST repos/ViperoneDodge/FamilyRecipes/actions/workflows/<file>.yml/dispatches -f ref=<ramo>`.
 
 ## Stato delle versioni
 | Versione | Dove | Note |
 |---|---|---|
-| 1.10.2 (build iOS 7) | TestFlight | inviata/da inviare in revisione Apple, senza Pro |
-| 1.11.2 (Android build 29, iOS build 10) | Release GitHub, TestFlight | ultima su `main`; niente AAB (mancano i Secrets) |
-| 1.11.3 (+23) | ramo di sviluppo | pronta, 398 test verdi, mai compilata in CI |
+| 1.12.0 (Android 24) | Release `v1.12.0-build32` | **AAB firmato con la chiave di caricamento** (SHA-1 `43:AF:5C:…:1C:83`) + APK |
+| 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
+| prossimo rilascio | ramo di sviluppo | vedi «Pronto per il prossimo rilascio» |
 
-1.11.3 = pagine pubbliche su Firebase Hosting (repo privato), limiti a zip/xlsx "gonfiati", test del codice
-sviluppatore senza la parola vera, workflow `sito.yml` e `firestore-rules.yml`.
+## Cosa c'è nella 1.12.0
+- **Tre ambienti**: ricette per categoria · **Menù degli eventi** (scheda «Menù») · **Settimana** (pianificazione).
+- **Menù degli eventi** (`MenuEvent`/`EventDish` in `models.dart`, `lib/screens/events_screen.dart`): nome, data,
+  luogo, commensali, note; piatti presi dalle ricette (con copia di categoria, dosi e ingredienti per la spesa) o
+  scritti a nome, ognuno con chi lo prepara; riordinabili. «Nuovo menù» accanto a «Nuova ricetta».
+  Salvati in `MealPlan.events` (stesso file e stessi backup della pianificazione).
+  - Esportazione PDF/Excel: prima il menù, poi la spesa (porzioni = commensali), **divisa per persona** se a
+    preparare sono in 2 o più.
+  - **Gratis 3 menù** in tutto (`MealPlan.eventsMade`: eliminarli non libera posti), poi Pro. Ricevuti e
+    modifiche non contano.
+  - **Gruppi**: «Condiviso con» → `books/{gruppo}/menus/{id}` (sync in `sync_service.dart`), sola lettura per i
+    viewer. Regole Firestore aggiornate e **pubblicate** (01/12).
+  - **QR del singolo menù** (`lib/services/menu_qr.dart`): JSON gzip+base64 con prefisso
+    `familyrecipes:menu:1:`, max 2900 caratteri; se non ci sta, senza ingredienti. Lettura da «Menù → Leggi QR».
+- La categoria «Menù completi» non si sceglie più per le ricette nuove (i vecchi menù-ricetta restano leggibili;
+  la loro linguetta appare solo se ce ne sono). Pianificazione tornata semplice (tocco = porzioni).
+- **Excel**: «Esporta in Excel» e il modulo da compilare includono anche il foglio «Settimana» e un foglio per
+  menù (marcatore `#` nella colonna A); «Importa» li legge dopo le ricette, con conferma e senza doppioni.
+- Avvisi in basso sempre a tempo (`persist: false`: con un pulsante Flutter 3.38 li lasciava fissi).
+- Linguette delle categorie che si rimpiccioliscono col testo grande.
+
+## Pronto per il prossimo rilascio (solo sul ramo di sviluppo, NON su main)
+- **Menù di gruppo «Non sincronizzato»**: se il server rifiuta il menù resta sul telefono, icona nell'elenco e
+  avviso con «Riprova» (`AppState.unsyncedEvents`, `retryEvent`).
+- **Salvataggi locali in fila** (`LocalStore._writeJson`): due scritture dello stesso file non si rubano più il `.tmp`.
+- Lista della spesa: in inglese «black pepper», «olive oil», «sea salt»… vanno nella dispensa.
+- Grafiche e testi store (vedi sotto). Prima del rilascio: alzare la versione (1.12.1+25 o 1.13.0+25).
+
+## Store
+- **Nome scelto (proposta D)**: IT «FamilyRecipes: Menù di Casa», EN «FamilyRecipes: Home Menu».
+- **Testi pronti** (controllati sui limiti) in `store/testi/`: `google-play-it/en.txt`, `app-store-it/en.txt`.
+  `STORE-PROPOSTE.md` è lo storico delle alternative.
+- **Grafiche** (rigenerabili): `flutter test tool/screenshots/screenshots_test.dart --update-goldens`, poi
+  `SHOTS=ios …` e `python3 tool/make_store_assets.py` (serve `FLUTTER_ROOT`). Escono in `store/`:
+  - `android/<lingua>/` 8 schermate 1080×1920 con didascalia; `icon-512.png`; `feature-graphic-<lingua>.png` 1024×500;
+  - `ios/<lingua>/` 1290×2796 (6,9"/6,7") e `ios/<lingua>-1206x2622`, `-1179x2556` (6,3"/6,1");
+  - `banner/<lingua>-5244x2950|3840x2560|1920x1280.png` (immagini orizzontali richieste da App Store Connect).
+  Le schermate usano dati d'esempio nella lingua (inglese per `en`) e `purchasedPro = true`.
+- iPhone soltanto (niente iPad: `TARGETED_DEVICE_FAMILY = 1`).
+
+## Pubblicazione su Google Play – a che punto siamo
+Fatto:
+- Account Play Console (Gianluca).
+- **Chiave di caricamento nuova** (01/12): i 4 Secrets `UPLOAD_*` su GitHub; Gianluca ha `upload.jks` e le
+  password (le copie nello scratchpad della sessione vanno cancellate quando conferma di averle salvate).
+- SHA-1 della chiave di caricamento aggiunto all'app Android in Firebase.
+- Secret `FIREBASE_SERVICE_ACCOUNT`; account di servizio con i ruoli in più *Service Usage Viewer* e *Firebase Rules
+  Admin* (servono a `firestore-rules.yml`).
+- **Sito pubblicato** su Firebase Hosting (privacy.html e join.html verificati da Gianluca il 02/12).
+- **Regole Firestore pubblicate** (anche `menus`), provate con l'emulatore: 89 ok, 0 buchi.
+Da fare (Gianluca, in Play Console; la guida passo passo è nella chat del 01/12 e in `STORE.md`):
+1. Creare l'app, «Contenuti dell'app» (privacy, accesso con account di prova, annunci no, IARC, pubblico 18+,
+   sicurezza dei dati, URL cancellazione `…/privacy.html#delete`), scheda dello store con il pacchetto.
+2. **Test chiuso** con almeno 12 tester per 14 giorni (account personale), caricare l'AAB 1.12.0.
+3. Dopo il primo AAB: prodotto in-app `familyrecipes_pro` (non consumabile) + profilo pagamenti; test delle
+   licenze; **SHA-1 della chiave di firma di Google** in Firebase e nuovo `google-services.json` da mettere in
+   `lib/firebase_config.dart` / `tool/google-services.json`.
+4. Produzione dopo i 14 giorni.
+
+App Store: build 11 su TestFlight; manca la scheda (testi e immagini pronti), il prodotto `familyrecipes_pro`,
+l'accordo «App a pagamento», e l'invio in revisione.
 
 ## Decisioni già prese da Gianluca
-- Codice sviluppatore **PUZZOLO non si cambia** (rischio accettato; la parola è nella cronologia git).
-  Pressione di 5 s su «Colore del ricettario» (Impostazioni → Aspetto), solo Android, scade a ogni versione.
-  Nel codice c'è solo l'sha256 (`AppState._devCodeHash`); nei test si usa `devCodeHashForTest`.
-- Repository **privato**; pagine `docs/` (privacy, join, index) su **Firebase Hosting**
-  `https://familyrecipes-46e1a.web.app` come MyFleetManager. I vecchi link `viperonedodge.github.io/...`
-  dei QR restano accettati dall'app, ma le pagine GitHub non esistono più.
-- **Pro** = acquisto una tantum `familyrecipes_pro` (Play + App Store). Gratis: Aperitivi/Primi/Secondi/Dolci,
-  max 3 ricette per categoria per ricettario (anche gruppi); suggerimento dello chef solo Pro;
-  pianificazione: prova di 2 settimane qualsiasi, poi Pro. Ricette oltre i limiti: proprie in sola lettura.
-- Solo telefono: niente nome utente/password («Inizia su questo telefono», chiave `device`).
-- Pianificazione: pranzo e cena fissi + fino a 4 pasti extra; più ricette per pasto con porzioni; piano solo
-  sul telefono (entra nei backup). Lista spesa: dispensa (sale, pepe, spezie, olio, aceto, acqua) in una voce;
-  uova = intere + max(tuorli, albumi), a peso 50/18/32 g, per eccesso.
-- Excel ricette: un foglio per ricetta (righe 1–10 dati, riga 12 ingredienti, riga «N.» passaggi).
-- Esporta: un pulsante, si sceglie PDF/Excel, si salva sul telefono e poi si può condividere.
-- Store: scheda App Store in **inglese** (testi in `STORE.md`; Matt aggiorna la descrizione con la pianificazione).
+- Codice sviluppatore **PUZZOLO non si cambia** (rischio accettato). Nel codice solo l'sha256.
+- Repository **privato**; pagine `docs/` su **Firebase Hosting** `https://familyrecipes-46e1a.web.app`.
+- **Pro** = acquisto una tantum `familyrecipes_pro`. Gratis: Aperitivi/Primi/Secondi/Dolci, max 3 ricette per
+  categoria per ricettario; suggerimento dello chef solo Pro; pianificazione 2 settimane di prova; **3 menù**.
+- Menù degli eventi separati dalle ricette; condivisibili nei gruppi o con QR.
+- Solo telefono: niente nome utente/password («Inizia su questo telefono»).
+- Scheda App Store principale in **inglese**.
 
-## Cosa manca per pubblicare (azioni di Gianluca)
-1. **4 Secrets Google Play** (chiave di caricamento nuova, solo FamilyRecipes, già consegnata in un file):
-   `UPLOAD_KEY_ALIAS`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_PASSWORD`, `UPLOAD_KEYSTORE_B64`.
-   Senza, `build.yml` scrive «appbundle saltato» e non c'è l'AAB.
-2. **Firebase Hosting**: progetto familyrecipes → Hosting → Inizia; Secret `FIREBASE_SERVICE_ACCOUNT`
-   (JSON dell'account di servizio). Poi `sito.yml` pubblica `docs/` a ogni push su `main`.
-3. **Link negli store** (da `STORE.md`): privacy `https://familyrecipes-46e1a.web.app/privacy.html`,
-   cancellazione account `…/privacy.html#delete`, assistenza `…/privacy.html`.
-4. **Prodotto in-app** `familyrecipes_pro` (non consumabile) su Play Console e App Store Connect; accordo
-   «App a pagamento» Apple. Dopo il primo AAB: SHA-1 di firma Play + caricamento in Firebase (accesso Google).
-5. **Regole Firestore**: pubblicare `firestore.rules` (ora anche con Actions → «Pubblica le regole Firestore»,
-   serve lo stesso Secret). Le regole della 1.10.1 erano da incollare in console: verificare che siano attive.
-
-## Problemi aperti / idee
-- `BACKLOG.md` → «Prossima release»: iPhone (avvisi gruppi ad app chiusa, Condividi da Safari, iPad),
-  riassunto con AI, migliorie OCR.
-- Salvare-poi-condividere anche per PDF ricetta/ricettario ed export ricette: chiesto, nessuna risposta.
-- Pro su iPhone: nessun controllo dei rimborsi (servirebbe un server).
-- Limiti regole (da `tool/tests/rules_test.mjs`): chi ha il codice legge i membri prima di entrare; un admin
-  può aggiungere membri e cambiarne l'email mostrata; gruppo eliminato lascia ricette orfane.
-
-## Build e rilascio
-- Flutter **3.38.x** (Dart 3.10). Locale: `flutter analyze` (deve dire «No issues») e `flutter test`
-  (398 test, ~40 s). I test dei bug corretti sono `test/regressioni_*`.
-- **Android** (`.github/workflows/build.yml`): a ogni push su `main`. `flutter create` + `tool/patch_android.py`,
-  analyze, test, APK firmato (chiave di prova) + AAB se ci sono i Secrets → Release `vX.Y.Z-buildN`.
-- **iPhone** (`.github/workflows/ios.yml`): solo a mano (workflow_dispatch, macOS 26). `tool/patch_ios.py`,
-  test, firma con certificato temporaneo creato dalla chiave API App Store Connect (codemagic-cli-tools),
-  caricamento su TestFlight, poi revoca del certificato. Secrets `APPSTORE_*`, `APPLE_TEAM_ID` già presenti.
-- Errori 500/502 di GitHub nella creazione della Release: rilanciare una volta il job.
-- Regole Firestore in locale: emulatore (`npx firebase emulators:exec --only firestore --project demo-fr
-  "node tool/tests/rules_test.mjs firestore.rules"`, serve `@firebase/rules-unit-testing`).
+## Build e prove
+- Flutter **3.38.x** (Dart 3.10). `flutter analyze` deve dire «No issues»; `flutter test` = **495 test** (~45 s).
+- Il container non ha Flutter: si scarica da storage.googleapis.com (3.38.10) nello scratchpad.
+  L'SDK Android si scarica da `dl.google.com` (abilitato nell'ambiente FamilyRecipes il 29/11): così si compila
+  un **APK di prova in locale** (firmato con `keystore/debug.keystore`, come le APK di prova di GitHub).
+- **Android** (`build.yml`): push su `main` o avvio a mano; APK sempre, AAB con i Secrets → Release.
+- **iPhone** (`ios.yml`): solo a mano; firma con certificato temporaneo e caricamento su TestFlight.
+  Se il job viene annullato senza passi («not acquired by Runner»), GitHub non aveva un Mac: rilanciarlo.
+- **Sito** (`sito.yml`, su push di `docs/**` o a mano) e **regole** (`firestore-rules.yml`, a mano).
+- Regole in locale: `npx firebase emulators:exec --only firestore --project demo-fr
+  "node tool/tests/rules_test.mjs firestore.rules"` (serve `@firebase/rules-unit-testing`).
+- I log dei job Actions si leggono con `gh api repos/…/actions/jobs/<id>/logs`.
+- Lingue: 36 file `assets/l10n/*.json`, stesse chiavi (c'è un test). Ogni testo nuovo va tradotto.
 - Versione: `pubspec.yaml` (`X.Y.Z+N`) e `lib/version.dart` insieme; voce in `BACKLOG.md`.
-- Lingue: 36 file `assets/l10n/*.json`, stesse chiavi in tutti (c'è un test). Ogni testo nuovo va tradotto.
 
 ## Dove sono le cose nel codice
-- `lib/services/app_state.dart` — stato centrale: ricette, gruppi, Pro/limiti (`withinFree`, `canPlace`,
-  `canPlanWeek`), codice sviluppatore, backup/ripristino, pianificazione.
-- `lib/services/sync_service.dart` — Firestore (books/{id}/recipes, photos); `firestore.rules`.
-- `lib/services/backup_service.dart` — backup `.zip` (backup.json + photos/), legge anche i vecchi `.json`.
-- `lib/services/shopping_list.dart` — lista della spesa (unità, dispensa, uova).
-- `lib/services/xlsx.dart` (lettura/scrittura .xlsx senza librerie) e `excel_form.dart` (modulo ricette/settimana).
-- `lib/services/pro_service.dart` — acquisti (`familyrecipes_pro`), revoca su Android dopo rimborso.
-- `lib/services/pdf_export.dart` — PDF ricette, ricettario, settimana e lista della spesa.
-- Schermate: `lib/screens/` (home, planner, settings a 5 schede, backup, pro, login, import…).
-- Firebase: `lib/firebase_config.dart` (progetto `familyrecipes-46e1a`, app Android e iOS).
-- Store: `STORE.md` (testi, questionari, passi), materiali in `store/`.
-- MyFleetManager (`ViperoneDodge/myfleetmanager`) è l'app sorella da cui vengono backup, Pro, sito e test.
+- `lib/services/app_state.dart` — stato centrale: ricette, gruppi, Pro/limiti, pianificazione, **menù degli eventi**
+  (`events`, `saveEvent`, `canCreateEvent`, `canEditEvent`, `receiveEvent`, `_mergeMenus`, `unsyncedEvents`).
+- `lib/services/sync_service.dart` — Firestore (`books/{id}/recipes`, `photos`, **`menus`**); `firestore.rules`.
+- `lib/services/shopping_list.dart` — spesa (unità, dispensa, uova, `cook` per persona, `menuRows`).
+- `lib/services/excel_form.dart` — modulo Excel (ricette, settimana, menù), `xlsx.dart` senza librerie.
+- `lib/services/pdf_export.dart` — PDF ricette, ricettario, settimana, spesa, **menù dell'evento** (`buildEvent`).
+- `lib/services/menu_qr.dart` — QR del menù. `lib/widgets/dish_picker.dart` — scelta piatto e persona.
+- Schermate: `lib/screens/` (home a 5 schede, events, planner, settings, backup, pro, login, import…).
+- Store: `STORE.md`, `store/` (immagini e `testi/`), `tool/make_store_assets.py`, `tool/screenshots/`.
+- `BACKLOG.md` → «Prossima release»: iPhone (avvisi ad app chiusa, Condividi da Safari, iPad), riassunto con AI, OCR.

@@ -79,7 +79,7 @@ def framed(shot: Image.Image, caption: str) -> Image.Image:
 
 
 # Solo le immagini: i testi in store/testi/ restano.
-for sub in ("android", "ios"):
+for sub in ("android", "ios", "banner"):
     shutil.rmtree(OUT / sub, ignore_errors=True)
 for store, src in (("android", "out"), ("ios", "out_ios")):
     for lang in ("en", "it"):
@@ -120,4 +120,58 @@ for lang, (l1, l2) in MOTTO.items():
     d.text((444, 260), l1, font=body, fill=INK)
     d.text((444, 312), l2, font=body, fill=INK)
     g.save(OUT / f"feature-graphic-{lang}.png")
+
+# Banner orizzontali per l'App Store (5244×2950, 3840×2560, 1920×1280): logo, nome, motto e tre schermate.
+BANNER_SHOTS = ["01_mine", "22_event_dishes", "24_shopping"]
+
+
+def banner(W, H, lang, l1, l2):
+    g = tablecloth((W, H))
+    d = ImageDraw.Draw(g)
+    u = H / 1280  # unità: tutto in proporzione all'altezza
+    m = int(60 * u)
+    card_w = int(W * 0.37)
+    d.rounded_rectangle([m, m, card_w, H - m], radius=int(48 * u), fill=CREAM)
+    logo_s = int(min(card_w - 2 * m, H * 0.42))
+    logo = Image.open(ROOT / "assets" / "logo.png").convert("RGBA").resize((logo_s, logo_s), Image.LANCZOS)
+    cx = (m + card_w) // 2
+    g.paste(logo, (cx - logo_s // 2, int(H * 0.09)), logo)
+    size = int(150 * u)
+    hand = ImageFont.truetype(FONT, size)
+    while d.textlength("FamilyRecipes", font=hand) > card_w - 3 * m:
+        size -= 4
+        hand = ImageFont.truetype(FONT, size)
+    d.text((cx, int(H * 0.62)), "FamilyRecipes", font=hand, fill=TERRACOTTA, anchor="mm")
+    bsize = int(72 * u)
+    body = ImageFont.truetype(FONT, bsize)
+    while max(d.textlength(l1, font=body), d.textlength(l2, font=body)) > card_w - 3 * m:
+        bsize -= 2
+        body = ImageFont.truetype(FONT, bsize)
+    d.text((cx, int(H * 0.75)), l1, font=body, fill=INK, anchor="mm")
+    d.text((cx, int(H * 0.75) + int(bsize * 1.25)), l2, font=body, fill=INK, anchor="mm")
+    # Tre telefoni a destra, quello centrale un po' più in alto.
+    area_x0, area_x1 = card_w + m, W - m
+    gap = int(36 * u)
+    # Telefoni grandi quanto ci stanno: in altezza (84%) o in larghezza (tre più gli spazi).
+    pw = min(int(H * 0.84 * 1290 / 2796), (area_x1 - area_x0 - 2 * gap) // 3)
+    ph = int(pw * 2796 / 1290)
+    total = 3 * pw + 2 * gap
+    x = area_x0 + (area_x1 - area_x0 - total) // 2
+    for i, name in enumerate(BANNER_SHOTS):
+        shot = Image.open(SHOTS / "out_ios" / lang / f"{name}.png").convert("RGB").resize((pw, ph), Image.LANCZOS)
+        mask = Image.new("L", (pw, ph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw, ph], radius=int(pw * 0.08), fill=255)
+        y = (H - ph) // 2 + (-int(30 * u) if i == 1 else int(30 * u))
+        shadow = Image.new("L", (pw, ph), 0)
+        ImageDraw.Draw(shadow).rounded_rectangle([0, 0, pw, ph], radius=int(pw * 0.08), fill=110)
+        g.paste((40, 20, 10), (x + int(14 * u), y + int(18 * u)), shadow)
+        g.paste(shot, (x, y), mask)
+        x += pw + gap
+    return g
+
+
+(OUT / "banner").mkdir(exist_ok=True)
+for lang, (l1, l2) in MOTTO.items():
+    for W, H in ((5244, 2950), (3840, 2560), (1920, 1280)):
+        banner(W, H, lang, l1, l2).save(OUT / "banner" / f"{lang}-{W}x{H}.png", optimize=True)
 print("Immagini pronte in", OUT)
