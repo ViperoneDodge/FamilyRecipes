@@ -89,6 +89,14 @@ for store, src in (("android", "out"), ("ios", "out_ios")):
             im = Image.open(SHOTS / src / lang / f"{name}.png").convert("RGB")
             framed(im, en if lang == "en" else it).save(d / f"{i:02d}_{name[3:]}.png", optimize=True)
 
+# App Store: anche le misure dei 6,3" (1206×2622) e 6,1" (1179×2556), richieste se manca la sezione 6,9".
+for lang in ("en", "it"):
+    for size in ((1206, 2622), (1179, 2556)):
+        d = OUT / "ios" / f"{lang}-{size[0]}x{size[1]}"
+        d.mkdir(parents=True)
+        for f in sorted((OUT / "ios" / lang).glob("*.png")):
+            Image.open(f).convert("RGB").resize(size, Image.LANCZOS).save(d / f.name, optimize=True)
+
 icon = Image.open(ROOT / "assets" / "icon.png").convert("RGBA").resize((512, 512), Image.LANCZOS)
 bg = Image.new("RGB", (512, 512), CREAM)  # Google Play: PNG 32 bit va bene, ma niente trasparenza è più sicuro
 bg.paste(icon, (0, 0), icon)
