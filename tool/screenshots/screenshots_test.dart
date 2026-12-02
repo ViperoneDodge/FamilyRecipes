@@ -5,9 +5,11 @@ import 'dart:io';
 import 'package:familyrecipes/l10n.dart';
 import 'package:familyrecipes/main.dart';
 import 'package:familyrecipes/models.dart';
+import 'package:familyrecipes/screens/events_screen.dart';
 import 'package:familyrecipes/screens/family_screen.dart';
 import 'package:familyrecipes/screens/home_screen.dart';
 import 'package:familyrecipes/screens/intro_screen.dart';
+import 'package:familyrecipes/screens/planner_screen.dart';
 import 'package:familyrecipes/screens/recipe_detail_screen.dart';
 import 'package:familyrecipes/screens/recipe_edit_screen.dart';
 import 'package:familyrecipes/screens/settings_screen.dart';
@@ -56,55 +58,137 @@ Recipe recipe(String id, RecipeCategory c, String title,
     );
 
 void setupData() {
+  // Dati d'esempio nella lingua delle schermate (inglese per le schede store in inglese).
+  final it = L10n.code == 'it';
+  String t(String i, String e) => it ? i : e;
   appState.session = Session(mode: AccountMode.cloud, key: me, displayName: 'Marco Rossi', email: 'marco.rossi@example.com');
   appState.loading = false;
+  appState.purchasedPro = true; // schermate pulite, senza avvisi della versione gratuita
   appState.syncStatus = SyncStatus.online;
-  final fam = FamilyGroup(id: 'FAM7Q2K9XW', name: 'Famiglia Rossi', ownerUid: me, members: {
+  final fam = FamilyGroup(id: 'FAM7Q2K9XW', name: t('Famiglia Rossi', 'Rossi Family'), ownerUid: me, members: {
     me: 'Marco Rossi',
-    'u2': 'Nonna Lucia',
+    'u2': t('Nonna Lucia', 'Grandma Lucia'),
     'u3': 'Giulia Rossi',
   }, admins: {me}, viewers: {'u3'});
+  final nonna = t('Nonna Lucia', 'Grandma Lucia');
   final carbonara = recipe('r1', RecipeCategory.primi, 'Spaghetti alla carbonara', prep: 15, cook: 10)
     ..coverPhoto = 'COVER1'
     ..servings = 4
     ..cost = Cost.low
-    ..intro = 'La carbonara di casa: pochi ingredienti, tutti di qualità. '
-        'Il segreto è mantecare fuori dal fuoco, così la crema resta liscia e vellutata.'
+    ..intro = t(
+        'La carbonara di casa: pochi ingredienti, tutti di qualità. '
+            'Il segreto è mantecare fuori dal fuoco, così la crema resta liscia e vellutata.',
+        'Our family carbonara: few ingredients, all of them good. '
+            'The secret is to toss it off the heat, so the sauce stays smooth and silky.')
     ..ingredients = [
       Ingredient(name: 'Spaghetti', amount: '320 g'),
-      Ingredient(name: 'Guanciale', amount: '150 g'),
-      Ingredient(name: 'Tuorli', amount: '6'),
-      Ingredient(name: 'Pecorino romano DOP', amount: '50 g'),
-      Ingredient(name: 'Pepe nero', amount: 'q.b.'),
+      Ingredient(name: t('Guanciale', 'Guanciale (cured pork cheek)'), amount: '150 g'),
+      Ingredient(name: t('Tuorli', 'Egg yolks'), amount: '6'),
+      Ingredient(name: t('Pecorino romano DOP', 'Pecorino Romano PDO'), amount: '50 g'),
+      Ingredient(name: t('Pepe nero', 'Black pepper'), amount: t('q.b.', 'to taste')),
     ]
     ..steps = [
-      RecipeStep(text: 'Tagliate il guanciale prima a fette e poi a listarelle spesse circa 1 cm.', photos: ['STEP1']),
       RecipeStep(
-          text: 'Rosolatelo in padella senza olio per 15 minuti a fuoco medio, finché diventa croccante.',
+          text: t('Tagliate il guanciale prima a fette e poi a listarelle spesse circa 1 cm.',
+              'Slice the guanciale, then cut it into strips about 1 cm thick.'),
+          photos: ['STEP1']),
+      RecipeStep(
+          text: t('Rosolatelo in padella senza olio per 15 minuti a fuoco medio, finché diventa croccante.',
+              'Brown it in a pan without oil for 15 minutes over medium heat, until crispy.'),
           photos: ['STEP2', 'STEP1']),
-      RecipeStep(text: 'In una ciotola sbattete i tuorli con il pecorino e abbondante pepe.'),
-      RecipeStep(text: 'Scolate la pasta al dente, versatela nella padella e mantecate fuori dal fuoco con la crema.'),
+      RecipeStep(
+          text: t('In una ciotola sbattete i tuorli con il pecorino e abbondante pepe.',
+              'In a bowl, whisk the yolks with the pecorino and plenty of pepper.')),
+      RecipeStep(
+          text: t('Scolate la pasta al dente, versatela nella padella e mantecate fuori dal fuoco con la crema.',
+              'Drain the pasta al dente, add it to the pan and toss it off the heat with the egg cream.')),
     ]
-    ..tips = 'Niente panna e niente pancetta: solo guanciale. Se la crema è troppo densa aggiungete un mestolino di acqua di cottura.';
+    ..tips = t(
+        'Niente panna e niente pancetta: solo guanciale. Se la crema è troppo densa aggiungete un mestolino di acqua di cottura.',
+        'No cream and no bacon: only guanciale. If the sauce is too thick, add a ladle of pasta water.');
+  List<Ingredient> ing(List<(String, String, String)> l) => [for (final x in l) Ingredient(name: t(x.$1, x.$2), amount: x.$3)];
   appState.data = UserData(
     personalBookId: me,
     groups: [fam],
     recipes: [
       carbonara,
-      recipe('r2', RecipeCategory.dolci, 'Tiramisù della nonna', by: 'u2', byName: 'Nonna Lucia', book: fam.id, prep: 40, cook: 0)
-        ..coverPhoto = 'COVER2',
-      recipe('r3', RecipeCategory.antipasti, 'Crostini toscani', prep: 20, cook: 15),
-      recipe('r4', RecipeCategory.secondi, 'Arrosto di vitello al latte', prep: 20, cook: 90, d: Difficulty.medium),
-      recipe('r5', RecipeCategory.conserve, 'Passata di pomodoro', prep: 60, cook: 45),
+      recipe('r2', RecipeCategory.dolci, t('Tiramisù della nonna', "Grandma's tiramisù"), by: 'u2', byName: nonna, book: fam.id, prep: 40, cook: 0)
+        ..coverPhoto = 'COVER2'
+        ..servings = 8
+        ..ingredients = ing([('Mascarpone', 'Mascarpone', '500 g'), ('Uova', 'Eggs', '4'), ('Savoiardi', 'Ladyfingers', '300 g'),
+          ('Caffè', 'Coffee', '300 ml'), ('Zucchero', 'Sugar', '100 g'), ('Cacao amaro', 'Cocoa powder', t('q.b.', 'to taste'))]),
+      recipe('r3', RecipeCategory.antipasti, t('Crostini toscani', 'Tuscan crostini'), prep: 20, cook: 15)
+        ..servings = 4
+        ..ingredients = ing([('Fegatini di pollo', 'Chicken livers', '300 g'), ('Pane toscano', 'Tuscan bread', '1'),
+          ('Cipolla', 'Onion', '1'), ('Capperi', 'Capers', t('1 cucchiaio', '1 tbsp'))]),
+      recipe('r4', RecipeCategory.secondi, t('Arrosto di vitello al latte', 'Veal roast in milk'), prep: 20, cook: 90, d: Difficulty.medium)
+        ..servings = 6
+        ..ingredients = ing([('Vitello', 'Veal', t('1,2 kg', '1.2 kg')), ('Latte', 'Milk', '1 l'), ('Burro', 'Butter', '50 g'), ('Rosmarino', 'Rosemary', t('2 rametti', '2 sprigs'))]),
+      recipe('r5', RecipeCategory.conserve, t('Passata di pomodoro', 'Tomato passata'), prep: 60, cook: 45),
       recipe('r6', RecipeCategory.liquori, 'Limoncello', prep: 30, cook: 0, d: Difficulty.veryEasy),
-      recipe('r7', RecipeCategory.primi, 'Lasagne alla bolognese', by: 'u2', byName: 'Nonna Lucia', book: fam.id,
-          prep: 60, cook: 40, d: Difficulty.medium),
-      recipe('r8', RecipeCategory.contorni, 'Peperonata', book: fam.id, prep: 15, cook: 40),
-      recipe('r9', RecipeCategory.menu, 'Pranzo della domenica', book: fam.id, prep: 0, cook: 0)
-        ..courses = ['r7', 'r2'],
+      recipe('r7', RecipeCategory.primi, t('Lasagne alla bolognese', 'Lasagne bolognese'), by: 'u2', byName: nonna, book: fam.id,
+          prep: 60, cook: 40, d: Difficulty.medium)
+        ..servings = 6
+        ..ingredients = ing([('Sfoglia all\'uovo', 'Egg pasta sheets', '500 g'), ('Ragù', 'Bolognese sauce', '800 g'),
+          ('Besciamella', 'Béchamel', '700 ml'), ('Parmigiano', 'Parmesan', '120 g'), ('Uova', 'Eggs', '2')]),
+      recipe('r8', RecipeCategory.contorni, 'Peperonata', book: fam.id, prep: 15, cook: 40)
+        ..servings = 4
+        ..ingredients = ing([('Peperoni', 'Peppers', '4'), ('Cipolle', 'Onions', '2'), ('Pomodori', 'Tomatoes', '300 g')]),
       recipe('r10', RecipeCategory.aperitivi, 'Spritz', prep: 5, cook: 0, d: Difficulty.veryEasy),
     ],
   );
+  // Settimana in corso e menù degli eventi.
+  final mon = weekStart(DateTime.now());
+  String d(int i) => planDay(mon.add(Duration(days: i)));
+  final p = appState.data.plan;
+  p.add(d(0), Meal.pranzo, PlanEntry(recipeId: 'r1', servings: 4));
+  p.add(d(0), Meal.cena, PlanEntry(recipeId: 'r8', servings: 4));
+  p.add(d(1), Meal.cena, PlanEntry(recipeId: 'r3', servings: 4));
+  p.add(d(2), Meal.pranzo, PlanEntry(recipeId: 'r7', servings: 6));
+  p.add(d(3), Meal.cena, PlanEntry(recipeId: 'r4', servings: 4));
+  p.add(d(4), Meal.pranzo, PlanEntry(recipeId: 'r1', servings: 2));
+  p.add(d(5), Meal.cena, PlanEntry(recipeId: 'r10', servings: 6));
+  p.add(d(6), Meal.pranzo, PlanEntry(recipeId: 'r4', servings: 6));
+  p.add(d(6), Meal.pranzo, PlanEntry(recipeId: 'r2', servings: 6));
+  EventDish dish(String id, String cook) => EventDish(cook: cook)..copyFrom(appState.data.recipes.firstWhere((r) => r.id == id));
+  final year = DateTime.now().year;
+  p.events.addAll([
+    MenuEvent(
+      id: 'ev1',
+      title: t('Cena della Vigilia', 'Christmas Eve dinner'),
+      date: '$year-12-24',
+      location: t('Casa di nonna Lucia', "Grandma Lucia's house"),
+      guests: 10,
+      bookId: fam.id,
+      createdByName: 'Marco Rossi',
+      dishes: [
+        dish('r3', 'Marco'),
+        dish('r7', nonna),
+        dish('r4', 'Giulia'),
+        dish('r8', 'Marco'),
+        dish('r2', nonna),
+        EventDish(title: t('Panettone e spumante', 'Panettone and sparkling wine'), cook: 'Giulia'),
+      ],
+      notes: t('Portare le sedie del garage e il tavolo pieghevole.', 'Bring the folding table and the chairs from the garage.'),
+    ),
+    MenuEvent(
+      id: 'ev2',
+      title: t('Compleanno del nonno', "Grandpa's birthday"),
+      date: '${year + 1}-01-18',
+      location: t('Da noi', 'At our place'),
+      guests: 8,
+      dishes: [dish('r1', 'Marco'), dish('r2', nonna)],
+    ),
+    MenuEvent(
+      id: 'ev3',
+      title: t('Grigliata d\'estate', 'Summer barbecue'),
+      date: '$year-07-12',
+      location: t('Al lago', 'At the lake'),
+      guests: 14,
+      dishes: [dish('r8', 'Giulia'), EventDish(title: t('Salsicce e costine', 'Sausages and ribs'), cook: 'Marco')],
+    ),
+  ]);
+  p.eventsMade.addAll(['ev1', 'ev2', 'ev3']);
 }
 
 Future<void> precacheAll(WidgetTester tester) async {
@@ -210,7 +294,18 @@ void main() {
         await shot(tester, const SettingsScreen(), '08_settings', then: () async {
           await tester.drag(find.byType(ListView).first, const Offset(0, -300));
         });
-        await shot(tester, const RecipeDetailScreen(recipeId: 'r9'), '09_menu');
+        await shot(tester, const HomeScreen(), '20_events', then: () async {
+          await tester.tap(find.byIcon(Icons.restaurant_menu_outlined).last);
+        });
+        await shot(tester, EventEditScreen(event: MenuEvent.fromJson(appState.eventById('ev1')!.toJson())!), '21_event');
+        await shot(tester, EventEditScreen(event: MenuEvent.fromJson(appState.eventById('ev1')!.toJson())!), '22_event_dishes',
+            then: () async {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+        });
+        await shot(tester, const HomeScreen(), '23_plan', then: () async {
+          await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+        });
+        await shot(tester, ShoppingScreen(start: weekStart(DateTime.now())), '24_shopping');
         appState.favRecipes = {'r1', 'r3'};
         appState.favGroups = {'FAM7Q2K9XW'};
         await shot(tester, const HomeScreen(), '19_favorites', then: () async {
@@ -274,7 +369,7 @@ void main() {
         tester.view.physicalSize = const Size(2560, 1600);
         tester.view.devicePixelRatio = 2;
         await shot(tester, const HomeScreen(), '13_tablet_right', then: () async {
-          await tester.tap(find.text('Arrosto di vitello al latte').first);
+          await tester.tap(find.text(L10n.code == 'it' ? 'Arrosto di vitello al latte' : 'Veal roast in milk').first);
         });
         tester.view.physicalSize = phone;
         tester.view.devicePixelRatio = ratio;
@@ -284,7 +379,7 @@ void main() {
           final one = await PdfExport.build(title: 'Carbonara', recipes: [appState.recipeById('r1')!], photo: photo);
           File('tool/screenshots/out/${L10n.code}/recipe.pdf').writeAsBytesSync(one);
           final book = await PdfExport.build(
-            title: 'Famiglia Rossi',
+            title: L10n.code == 'it' ? 'Famiglia Rossi' : 'Rossi Family',
             recipes: appState.allRecipes,
             photo: photo,
             lookup: {for (final r in appState.recipes) r.id: r},

@@ -1,0 +1,51 @@
+GOOGLE PLAY – scheda IT
+(Play Console → Crescita → Presenza nello store → Scheda principale)
+
+Nome app (max 30): FamilyRecipes: Menù di Casa
+
+Descrizione breve (max 80):
+Ricette di famiglia, menù per le feste e la lista della spesa che si fa da sola.
+
+Descrizione completa (max 4000):
+FamilyRecipes è il ricettario di famiglia, con i menù per le occasioni speciali e la pianificazione della settimana. Tre spazi, una sola app: le tue ricette, i menù degli eventi e la tua settimana.
+
+LE TUE RICETTE
+• Scheda completa: foto del piatto, presentazione, difficoltà, costo, tempi, dosi per persona
+• Ingredienti con le quantità e passaggi numerati, ognuno con le sue foto
+• Categorie: aperitivi, antipasti, primi, secondi, contorni, dolci, liquori, conserve
+• Dosi ricalcolate per il numero di persone che vuoi
+• Fotografa una ricetta dal quaderno o da un libro, apri un PDF o incolla il link di un sito: l'app la legge e la compila per te
+
+I MENÙ DEGLI EVENTI
+• Prepara il menù di una cena, di un compleanno o di una festa: data, luogo e numero di commensali
+• Scegli i piatti dalle tue ricette o scrivi solo il nome
+• Decidi chi prepara ogni piatto: ognuno sa cosa fare
+• Esporta il menù in PDF o Excel: prima il menù, poi la lista della spesa, divisa per persona
+• Condividi il menù nel gruppo di famiglia, o passalo con un QR code
+
+LA TUA SETTIMANA
+• Pranzo e cena per ogni giorno, più colazione e spuntini se vuoi
+• Più ricette per pasto, ognuna con le sue porzioni
+• La lista della spesa si scrive da sola: quantità sommate, dispensa in una voce, uova calcolate per bene
+
+IN FAMIGLIA
+• Crea un gruppo e invita parenti e amici con un codice o un QR
+• Ruoli: amministratore, può modificare, solo lettura
+• Un avviso quando qualcuno aggiunge o modifica una ricetta
+
+E POI
+• Preferiti, sfoglia le ricette come un quaderno, schermo sempre acceso mentre cucini
+• «Suggerimento dello chef»: un'idea dal tuo ricettario o con quello che hai in frigo
+• PDF di una ricetta o di tutto il ricettario, con indice; Excel da modificare al computer
+• Funziona anche senza internet e si sincronizza quando torna la rete
+• 36 lingue, tema chiaro e scuro, colori e fogli a scelta
+
+Gratis: aperitivi, primi, secondi e dolci con 3 ricette ciascuno, 3 menù degli eventi e 2 settimane di pianificazione. FamilyRecipes Pro, acquisto una tantum senza abbonamento, sblocca tutto, compreso il Suggerimento dello chef.
+Nessuna pubblicità, nessuna profilazione.
+
+Note di rilascio 1.12.0 (max 500):
+Novità: i menù degli eventi! Organizza una cena o una festa con data, luogo, commensali e chi prepara ogni piatto, poi condividilo nel gruppo o con un QR. Spesa per persona, Excel con menù e settimana, e tante piccole correzioni.
+
+Grafica: icona store/icon-512.png · grafica in evidenza store/feature-graphic-it.png · screenshot store/android/it/ (8)
+Categoria: Cibi e bevande · Email: appmyfleetmanager@gmail.com
+Privacy: https://familyrecipes-46e1a.web.app/privacy.html · Cancellazione account: https://familyrecipes-46e1a.web.app/privacy.html#delete

@@ -1,0 +1,51 @@
+GOOGLE PLAY – scheda EN
+(Play Console → Crescita → Presenza nello store → Scheda principale → traduzioni: inglese)
+
+Nome app (max 30): FamilyRecipes: Home Menu
+
+Descrizione breve (max 80):
+Family recipes, event menus and a shopping list that writes itself.
+
+Descrizione completa (max 4000):
+FamilyRecipes is your family recipe book, with menus for special occasions and a weekly meal plan. Three spaces, one app: your recipes, your event menus and your week.
+
+YOUR RECIPES
+• Full recipe card: dish photo, introduction, difficulty, cost, times, servings
+• Ingredients with quantities and numbered steps, each with its own photos
+• Categories: aperitifs, starters, first courses, main courses, sides, desserts, liqueurs, preserves
+• Quantities recalculated for any number of people
+• Photograph a recipe from a notebook or a book, open a PDF or paste a recipe website link: the app reads it and fills it in for you
+
+EVENT MENUS
+• Plan the menu for a dinner, a birthday or a party: date, place and number of guests
+• Pick dishes from your recipes or just type a name
+• Choose who cooks each dish: everyone knows what to make
+• Export the menu as PDF or Excel: first the menu, then the shopping list, split by person
+• Share the menu with your family group, or pass it on with a QR code
+
+YOUR WEEK
+• Lunch and dinner every day, plus breakfast and snacks if you want
+• Several recipes per meal, each with its own servings
+• The shopping list writes itself: quantities added up, pantry items grouped, eggs worked out properly
+
+WITH YOUR FAMILY
+• Create a group and invite relatives and friends with a code or a QR
+• Roles: admin, can edit, read only
+• A notification when someone adds or edits a recipe
+
+AND MORE
+• Favourites, flip through recipes like a notebook, screen stays on while you cook
+• Chef's suggestion: an idea from your recipe book or from what's in the fridge
+• PDF of a recipe or the whole recipe book, with an index; Excel to edit on a computer
+• Works offline and syncs when you're back online
+• 36 languages, light and dark theme, your choice of colours and paper
+
+Free: aperitifs, first courses, main courses and desserts with up to 3 recipes each, 3 event menus and 2 weeks of meal planning. FamilyRecipes Pro, a one-time purchase with no subscription, unlocks everything, including the Chef's suggestion.
+No ads, no tracking.
+
+Note di rilascio 1.12.0 (max 500):
+New: event menus! Plan a dinner or a party with date, place, guests and who cooks each dish, then share it with your group or a QR code. Shopping list by person, Excel with menus and meal plan, and many small fixes.
+
+Grafica: icona store/icon-512.png · grafica in evidenza store/feature-graphic-en.png · screenshot store/android/en/ (8)
+Categoria: Cibi e bevande · Email: appmyfleetmanager@gmail.com
+Privacy: https://familyrecipes-46e1a.web.app/privacy.html · Cancellazione account: https://familyrecipes-46e1a.web.app/privacy.html#delete

@@ -39,7 +39,7 @@ dopo la pubblicazione).
    *Aggiungi impronta digitale*, poi riscarica `google-services.json` e mandamelo. Senza questo passo
    l'accesso con Google non funziona nell'app del Play Store (funziona invece nell'APK di prova).
 6. **Scheda dello store** (*Crescita → Presenza nello store → Scheda principale*): testi qui sotto,
-   icona `store/icon-512.png`, grafica `store/feature-graphic.png`, screenshot `store/android/it/` (e `en/`).
+   icona `store/icon-512.png`, grafica `store/feature-graphic-it.png` (e `-en`), screenshot `store/android/it/` (e `en/`).
 7. **Contenuti dell'app** (*Monitora e migliora → Norme → Contenuti dell'app*): risposte qui sotto.
 
 ### Ogni versione
@@ -106,6 +106,9 @@ leggibili (le proprie) ma non modificabili.
 - Schede: togliere "gratuita, senza acquisti" dove scritto; gli store mostrano da soli "Acquisti in-app".
 
 ## 3. Testi delle schede
+
+> **Dalla 1.12.0 i testi da copiare sono in `store/testi/`** (`google-play-it/en.txt`, `app-store-it/en.txt`,
+> già controllati sui limiti di caratteri). Quelli qui sotto sono la versione precedente, per riferimento.
 
 **URL informativa privacy**: <https://familyrecipes-46e1a.web.app/privacy.html>
 **URL cancellazione account (Google Play)**: <https://familyrecipes-46e1a.web.app/privacy.html#delete>

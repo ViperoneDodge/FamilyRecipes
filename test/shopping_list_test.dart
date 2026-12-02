@@ -120,4 +120,17 @@ void main() {
     expect(l.last.recipes, ['Aceto balsamico', 'Acqua', 'Olio extravergine d\'oliva', 'Origano', 'Pepe nero', 'Sale']);
     expect(l.last.amounts, isEmpty);
   });
+
+  test('dispensa: anche i nomi composti in inglese (black pepper, olive oil, sea salt)', () {
+    final r = Recipe(id: 'e', title: 'Pasta', servings: 2, ingredients: [
+      Ingredient(name: 'Black pepper', amount: 'to taste'),
+      Ingredient(name: 'Extra virgin olive oil', amount: '2 tbsp'),
+      Ingredient(name: 'Sea salt', amount: 'a pinch'),
+      Ingredient(name: 'Bell peppers', amount: '2'),
+    ]);
+    final l = ShoppingList.build([PlanEntry(recipeId: 'e', servings: 2)], (_) => r, pantryLabel: 'Pantry');
+    expect(l.last.pantry, isTrue);
+    expect(l.last.recipes, ['Black pepper', 'Extra virgin olive oil', 'Sea salt']);
+    expect(l.where((i) => !i.pantry).map((i) => i.name), ['Bell peppers']);
+  });
 }

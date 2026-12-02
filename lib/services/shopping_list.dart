@@ -54,6 +54,11 @@ class ShoppingList {
     'chili flakes', 'cloves', 'bay leaf', 'bay leaves', 'thyme', 'saffron', 'sel', 'poivre', 'eau', 'huile',
     'vinaigre', 'salz', 'pfeffer', 'wasser', 'ol', 'essig', 'sal', 'pimienta', 'agua', 'aceite', 'vinagre',
     'pimenta', 'azeite', 'oleo',
+    // Nomi composti comuni in inglese ("black pepper" non inizia con "pepper").
+    'black pepper', 'white pepper', 'ground pepper', 'ground black pepper', 'sea salt', 'fine salt', 'coarse salt',
+    'kosher salt', 'table salt', 'olive oil', 'extra virgin olive oil', 'vegetable oil', 'sunflower oil', 'seed oil',
+    'white wine vinegar', 'red wine vinegar', 'balsamic vinegar', 'cider vinegar', 'apple cider vinegar',
+    'ground cinnamon', 'ground nutmeg', 'ground cumin', 'dried oregano', 'dried thyme',
   };
 
   static bool _isPantry(String folded) {

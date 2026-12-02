@@ -1,7 +1,7 @@
 """Prepara le immagini per le schede degli store in store/:
-- android/<lingua>/: schermate del telefono (1080×1920) per Google Play
-- ios/<lingua>/: schermate per l'App Store (iPhone 6,7", 1290×2796, senza trasparenza)
-- icon-512.png e feature-graphic.png (1024×500) per Google Play.
+- android/<lingua>/: schermate del telefono (1080×1920) per Google Play, con una didascalia sopra
+- ios/<lingua>/: schermate per l'App Store (iPhone 6,9"/6,7", 1290×2796, senza trasparenza), idem
+- icon-512.png e feature-graphic-<lingua>.png (1024×500) per Google Play.
 
 Prima rigenera le schermate:
   flutter test tool/screenshots/screenshots_test.dart --update-goldens
@@ -15,37 +15,101 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "tool" / "screenshots"
 OUT = ROOT / "store"
+FONT = str(ROOT / "assets" / "fonts" / "PatrickHand-Regular.ttf")
 
-# In ordine di presentazione: Preferiti, ricetta, passaggi, Le mie, gruppi, suggerimento, modifica, tema scuro.
-PICK = ["19_favorites", "02_recipe", "03_steps", "01_mine", "05_groups", "14_suggest", "07_edit", "10_dark"]
+TERRACOTTA = (180, 83, 42)
+TERRACOTTA_2 = (190, 98, 58)
+CREAM = (254, 246, 232)
+INK = (59, 42, 30)
 
-shutil.rmtree(OUT, ignore_errors=True)
+# In ordine di presentazione (al massimo 8 per Google Play), con le didascalie.
+PICK = [
+    ("01_mine", "Your family recipe book", "Il ricettario di famiglia"),
+    ("02_recipe", "Every recipe, like on paper", "Ogni ricetta, come sul quaderno"),
+    ("20_events", "Menus for every occasion", "Un menù per ogni occasione"),
+    ("22_event_dishes", "Who cooks what, all sorted", "Chi prepara cosa, tutto chiaro"),
+    ("24_shopping", "The shopping list writes itself", "La spesa si scrive da sola"),
+    ("23_plan", "Plan your week's meals", "Organizza i pasti della settimana"),
+    ("05_groups", "Share with the whole family", "Condividi con tutta la famiglia"),
+    ("10_dark", "Your colours, light or dark", "I tuoi colori, chiaro o scuro"),
+]
+
+
+def tablecloth(size):
+    w, h = size
+    g = Image.new("RGB", size, TERRACOTTA)
+    d = ImageDraw.Draw(g)
+    step = max(40, w // 27)
+    for x in range(0, w, step):
+        d.rectangle([x, 0, x + step // 2 - 1, h], fill=TERRACOTTA_2)
+    for y in range(0, h, step):
+        d.rectangle([0, y, w, y + step // 2 - 1], fill=TERRACOTTA_2)
+    return g
+
+
+def framed(shot: Image.Image, caption: str) -> Image.Image:
+    """Schermata rimpicciolita su tovaglia, con la didascalia scritta a mano sopra (stessa misura)."""
+    w, h = shot.size
+    out = tablecloth((w, h))
+    d = ImageDraw.Draw(out)
+    top = int(h * 0.135)
+    # Didascalia su un cartoncino color crema.
+    size = int(w * 0.085)
+    font = ImageFont.truetype(FONT, size)
+    while d.textlength(caption, font=font) > w * 0.86 and size > 20:
+        size -= 2
+        font = ImageFont.truetype(FONT, size)
+    tw = d.textlength(caption, font=font)
+    pad = int(w * 0.04)
+    box = [(w - tw) / 2 - pad, top * 0.22, (w + tw) / 2 + pad, top * 0.22 + size * 1.5]
+    d.rounded_rectangle(box, radius=int(w * 0.03), fill=CREAM)
+    d.text((w / 2, (box[1] + box[3]) / 2), caption, font=font, fill=TERRACOTTA, anchor="mm")
+    # Schermata con angoli arrotondati.
+    scale = (h - top - h * 0.03) / h
+    sw, sh = int(w * scale), int(h * scale)
+    s = shot.resize((sw, sh), Image.LANCZOS)
+    mask = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw, sh], radius=int(sw * 0.05), fill=255)
+    x = (w - sw) // 2
+    shadow = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(shadow).rounded_rectangle([0, 0, sw, sh], radius=int(sw * 0.05), fill=90)
+    out.paste((40, 20, 10), (x + 8, top + 10), shadow)
+    out.paste(s, (x, top), mask)
+    return out
+
+
+# Solo le immagini: i testi in store/testi/ restano.
+for sub in ("android", "ios"):
+    shutil.rmtree(OUT / sub, ignore_errors=True)
 for store, src in (("android", "out"), ("ios", "out_ios")):
-    for lang in ("it", "en"):
+    for lang in ("en", "it"):
         d = OUT / store / lang
         d.mkdir(parents=True)
-        for i, name in enumerate(PICK, 1):
+        for i, (name, en, it) in enumerate(PICK, 1):
             im = Image.open(SHOTS / src / lang / f"{name}.png").convert("RGB")
-            im.save(d / f"{i:02d}_{name[3:]}.png", optimize=True)
+            framed(im, en if lang == "en" else it).save(d / f"{i:02d}_{name[3:]}.png", optimize=True)
 
 icon = Image.open(ROOT / "assets" / "icon.png").convert("RGBA").resize((512, 512), Image.LANCZOS)
-icon.save(OUT / "icon-512.png")
+bg = Image.new("RGB", (512, 512), CREAM)  # Google Play: PNG 32 bit va bene, ma niente trasparenza è più sicuro
+bg.paste(icon, (0, 0), icon)
+bg.save(OUT / "icon-512.png")
 
-# Copertina Google Play: tovaglia/terracotta, logo e motto a mano.
-W, H = 1024, 500
-g = Image.new("RGB", (W, H), (180, 83, 42))
-d = ImageDraw.Draw(g)
-for x in range(0, W, 40):  # quadretti della tovaglia
-    d.rectangle([x, 0, x + 19, H], fill=(190, 98, 58))
-for y in range(0, H, 40):
-    d.rectangle([0, y, W, y + 19], fill=(190, 98, 58))
-d.rounded_rectangle([40, 40, W - 40, H - 40], radius=28, fill=(254, 246, 232))
-logo = Image.open(ROOT / "assets" / "logo.png").convert("RGBA").resize((340, 340), Image.LANCZOS)
-g.paste(logo, (70, 80), logo)
-hand = ImageFont.truetype(str(ROOT / "assets" / "fonts" / "PatrickHand-Regular.ttf"), 92)
-body = ImageFont.truetype(str(ROOT / "assets" / "fonts" / "PatrickHand-Regular.ttf"), 44)
-d.text((440, 140), "FamilyRecipes", font=hand, fill=(180, 83, 42))
-d.text((444, 260), "Il ricettario di famiglia,", font=body, fill=(59, 42, 30))
-d.text((444, 312), "scritto e condiviso insieme", font=body, fill=(59, 42, 30))
-g.save(OUT / "feature-graphic.png")
+# Copertina Google Play (1024×500): tovaglia, logo e motto a mano, in ogni lingua.
+MOTTO = {
+    "en": ("Family recipes, event menus", "and the shopping list, together"),
+    "it": ("Ricette di famiglia, menù", "e lista della spesa, insieme"),
+}
+for lang, (l1, l2) in MOTTO.items():
+    W, H = 1024, 500
+    g = tablecloth((W, H))
+    d = ImageDraw.Draw(g)
+    d.rounded_rectangle([40, 40, W - 40, H - 40], radius=28, fill=CREAM)
+    logo = Image.open(ROOT / "assets" / "logo.png").convert("RGBA").resize((340, 340), Image.LANCZOS)
+    g.paste(logo, (70, 80), logo)
+    hand = ImageFont.truetype(FONT, 92)
+    body = ImageFont.truetype(FONT, 44)
+    d.text((440, 140), "FamilyRecipes", font=hand, fill=TERRACOTTA)
+    d.text((444, 260), l1, font=body, fill=INK)
+    d.text((444, 312), l2, font=body, fill=INK)
+    g.save(OUT / f"feature-graphic-{lang}.png")
 print("Immagini pronte in", OUT)
