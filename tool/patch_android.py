@@ -354,3 +354,18 @@ if plist.exists():
         p = p.replace("<dict>", "<dict>\n" + extra, 1)
     plist.write_text(p)
     print("Patched", plist)
+
+# ---- Pubblicità (AdMob): ID dell'app nel manifest (o quello di prova di Google se manca il vero) ----
+ads_cfg = (ROOT / "lib" / "ads_config.dart").read_text()
+ads_app = re.search(r"androidAppId\s*=\s*'([^']*)'", ads_cfg).group(1) or re.search(
+    r"testAndroidAppId\s*=\s*'([^']+)'", ads_cfg).group(1)
+man = APP / "src" / "main" / "AndroidManifest.xml"
+m = man.read_text()
+if "com.google.android.gms.ads.APPLICATION_ID" not in m:
+    m, n = re.subn(r"(<application[^>]*>)",
+                   r'\1\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="' + ads_app + '"/>',
+                   m, count=1)
+    if n == 0:
+        raise SystemExit("AndroidManifest: application non trovata per AdMob")
+    man.write_text(m)
+print("AdMob app id impostato:", ads_app)

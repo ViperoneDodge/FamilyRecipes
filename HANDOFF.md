@@ -42,6 +42,15 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 - Avvisi in basso sempre a tempo (`persist: false`: con un pulsante Flutter 3.38 li lasciava fissi).
 - Linguette delle categorie che si rimpiccioliscono col testo grande.
 
+## In preparazione: 1.13.0+25 con la pubblicità (ramo di sviluppo, NON su main)
+- Pubblicità come MyFleetManager (codice portato da `ViperoneDodge/myfleetmanager`): `lib/ads_config.dart`,
+  `lib/services/ads_service.dart` (AdsRules + AdsService), `lib/widgets/ad_interlude.dart` (pagina scura),
+  `lib/widgets/reward_section.dart` (premi nella schermata Pro), `lib/nav.dart`, `lib/platform.dart`.
+- Premi: 10 video → +1 ricetta/categoria e 1 categoria a scelta; 20 video → altre 2 ricette e 2 menù
+  (`AppState.recipeLimit`, `openCategories`, `eventLimit`; dati in `UserData.reward*` e in `users/{uid}`).
+- **ID AdMob da inserire** (ora annunci di prova). Pro su App Store: 3,99 € (prezzo scelto il 02/12).
+- Cosa cambia nelle schede store: `STORE.md` sezione 6.
+
 ## Pronto per il prossimo rilascio (solo sul ramo di sviluppo, NON su main)
 - **Menù di gruppo «Non sincronizzato»**: se il server rifiuta il menù resta sul telefono, icona nell'elenco e
   avviso con «Riprova» (`AppState.unsyncedEvents`, `retryEvent`).

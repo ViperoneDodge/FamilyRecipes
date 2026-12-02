@@ -37,7 +37,7 @@ String _eventDay(MenuEvent e, {bool long = false}) {
 /// Apre un menù nuovo (vuoto) da compilare. Senza Pro se ne creano al massimo [AppState.freeEvents].
 Future<void> newEventFlow(BuildContext context) async {
   if (!appState.canCreateEvent) {
-    await showProOffer(context, tr('event.proLimit', {'n': AppState.freeEvents}));
+    await showProOffer(context, tr('event.proLimit', {'n': appState.eventLimit}));
     return;
   }
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent(), isNew: true)));
@@ -112,13 +112,13 @@ class EventsTab extends StatelessWidget {
 
   Widget _freeInfo(BuildContext context) {
     final nb = NotebookColors.of(context);
-    final used = appState.eventsMadeCount.clamp(0, AppState.freeEvents);
+    final used = appState.eventsMadeCount.clamp(0, appState.eventLimit);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         dense: true,
         leading: Icon(Icons.restaurant_menu, color: nb.accent),
-        title: Text(tr('event.free', {'n': used, 'max': AppState.freeEvents})),
+        title: Text(tr('event.free', {'n': used, 'max': appState.eventLimit})),
         trailing: TextButton(onPressed: () => openPro(context), child: const Text('Pro')),
       ),
     );

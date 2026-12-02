@@ -109,6 +109,22 @@ class SyncService {
         'seenAt': DateTime.now().millisecondsSinceEpoch,
       }, SetOptions(merge: true)).timeout(_timeout);
 
+  // ---- Premi della pubblicità (nel profilo dell'utente: valgono su tutti i suoi telefoni) ----
+
+  Future<void> saveRewards(String uid, int level, int progress, String? category) =>
+      _db.collection('users').doc(uid).set({
+        'rewardLevel': level,
+        'rewardProgress': progress,
+        if (category != null) 'rewardCategory': category,
+      }, SetOptions(merge: true)).timeout(_timeout);
+
+  Future<({int level, int progress, String? category})> readRewards(String uid) async {
+    final d = (await _db.collection('users').doc(uid).get().timeout(_timeout)).data() ?? const {};
+    int n(Object? v) => v is num ? v.toInt() : 0;
+    final c = d['rewardCategory'];
+    return (level: n(d['rewardLevel']), progress: n(d['rewardProgress']), category: c is String ? c : null);
+  }
+
   // ---- Amministrazione ----
 
   Stream<List<Map<String, dynamic>>> watchAllUsers() => _db

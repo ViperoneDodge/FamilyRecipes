@@ -271,6 +271,22 @@ Correzioni dei 22 bug trovati dal tester (test in `test/regressioni_*_test.dart`
 Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le voci qui sotto segnate [x]
 (menù degli eventi, QR, gruppi, Excel con menù e settimana, avvisi a tempo).
 
+## Versione 1.13.0 (build 25) – in preparazione sul ramo di sviluppo
+
+- [x] **Pubblicità come in MyFleetManager** (solo versione gratuita, mai con Pro):
+  - **pagina all'apertura** con lo sfondo scuro di MFM (`AdInterlude`: banda «Pubblicità», chiudi dopo 3 s,
+    «Togli la pubblicità con la Pro»), annuncio nativo o «apertura app» AdMob; al massimo una ogni 2 ore e 5
+    al giorno; vale anche il ritorno nell'app dopo 20 minuti fuori.
+  - **video con premio** (schermata Pro → «Più spazio con la pubblicità»): **10 video** = una ricetta in più per
+    categoria e **una categoria in più a scelta** (definitiva); **20 video** = altre 2 ricette per categoria e
+    **2 menù in più**. Per sempre; con l'account online valgono su tutti i telefoni (`users/{uid}`).
+    Limiti: ricette 3 → 4 → 6 per categoria, menù 3 → 3 → 5.
+  - consenso GDPR di Google (UMP) e voce «Privacy della pubblicità» nelle Impostazioni quando serve.
+  - `lib/ads_config.dart`: **ID AdMob ancora vuoti → annunci di prova di Google**. Vanno messi quelli veri.
+  - patch Android (APPLICATION_ID nel manifest) e iOS (GADApplicationIdentifier, NSUserTrackingUsageDescription,
+    SKAdNetwork); informativa privacy (`docs/privacy.html`) aggiornata con AdMob.
+  - Test: `test/pubblicita_test.dart` (regole, limiti, scelta categoria, schermate in 36 lingue).
+
 ## Prossima release
 
 - [x] **Menù di gruppo «non sincronizzato»** (segnalazione dell'agente test, MEDIO 1): se il server rifiuta

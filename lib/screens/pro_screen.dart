@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
-import '../services/app_state.dart';
 import '../theme.dart';
+import '../services/ads_service.dart';
 import '../widgets/common.dart';
+import '../widgets/reward_section.dart';
+
+/// Nei test (dove la pubblicità non c'è) mostra comunque la sezione dei premi.
+bool debugShowRewards = false;
 
 void openPro(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProScreen()));
 
@@ -26,7 +30,7 @@ Future<void> showProOffer(BuildContext context, String reason) async {
   if (go == true && context.mounted) openPro(context);
 }
 
-String proLimitReason() => tr('pro.reasonLimit', {'n': AppState.freeLimit});
+String proLimitReason() => tr('pro.reasonLimit', {'n': appState.recipeLimit});
 
 /// Striscia sotto la barra in alto per le ricette oltre i limiti della versione gratuita.
 PreferredSizeWidget proReadOnlyBar(BuildContext context) {
@@ -106,6 +110,7 @@ class ProScreen extends StatelessWidget {
           (Icons.all_inclusive, tr('pro.benefitUnlimited')),
           (Icons.soup_kitchen_outlined, tr('pro.benefitChef')),
           (Icons.calendar_month_outlined, tr('pro.benefitPlan')),
+          (Icons.block, tr('pro.benefitNoAds')),
           (Icons.favorite_outline, tr('pro.benefitSupport')),
         ];
         return TableclothBackground(
@@ -134,8 +139,8 @@ class ProScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                     tr('pro.freeInfo', {
-                      'n': AppState.freeLimit,
-                      'cats': AppState.freeCategories.map(categoryLabel).join(', '),
+                      'n': appState.recipeLimit,
+                      'cats': appState.openCategories.map(categoryLabel).join(', '),
                     }),
                     style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 20),
@@ -176,6 +181,11 @@ class ProScreen extends StatelessWidget {
                   ),
                   Text(tr('pro.oneTime'),
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                  // In alternativa a Pro: più spazio guardando la pubblicità (solo sui telefoni).
+                  if (AdsService.supported || debugShowRewards) ...[
+                    const SizedBox(height: 16),
+                    const RewardSection(),
+                  ],
                 ],
               ]),
             ),

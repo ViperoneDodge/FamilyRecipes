@@ -63,6 +63,17 @@ if ios_client_id:
         p = p.replace("<dict>\n", "<dict>\n" + url_types, 1)
 else:
     print("ATTENZIONE: iosClientId vuoto in lib/firebase_config.dart: accesso con Google non configurato su iPhone")
+# ---- Pubblicità (AdMob): ID dell'app (o quello di prova di Google), testo per il tracciamento, SKAdNetwork ----
+ads_cfg = (ROOT / "lib" / "ads_config.dart").read_text()
+ads_ios = re.search(r"iosAppId\s*=\s*'([^']*)'", ads_cfg).group(1) or re.search(
+    r"testIosAppId\s*=\s*'([^']+)'", ads_cfg).group(1)
+p = set_key(p, "GADApplicationIdentifier", ads_ios)
+p = set_key(p, "NSUserTrackingUsageDescription",
+            "FamilyRecipes uses this identifier only to show ads that are more relevant to you in the free version.")
+if "<key>SKAdNetworkItems</key>" not in p:
+    p = p.replace("<dict>\n", "<dict>\n\t<key>SKAdNetworkItems</key>\n\t<array>\n\t\t<dict>\n\t\t\t"
+                  "<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n"
+                  "\t</array>\n", 1)
 plist.write_text(p)
 print("Patched", plist)
 

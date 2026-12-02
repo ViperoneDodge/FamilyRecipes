@@ -267,3 +267,26 @@ No ads, no tracking.
 - **Condividi → FamilyRecipes** da Safari e il **piano B** per i siti protetti (lettura dal browser
   invisibile) sono solo su Android per ora; su iPhone si incolla il link o si inquadra il QR.
 - L'app è solo per **iPhone** (niente iPad, così servono meno schermate): si può aggiungere dopo.
+
+---
+
+## 6. Dalla 1.13.0: pubblicità (AdMob) – cosa cambia negli store
+
+**Prima di pubblicare la 1.13**: mettere gli ID AdMob veri in `lib/ads_config.dart` (app Android e iOS, unità
+apertura app, con premio, nativo), altrimenti escono annunci di prova. Su AdMob collegare l'app agli store e
+compilare il messaggio GDPR (Privacy e messaggi → GDPR) come per MyFleetManager.
+
+### Google Play
+- *Contenuti dell'app → Annunci*: **Sì, l'app contiene annunci**.
+- *Sicurezza dei dati*: aggiungere **ID dispositivo o altri ID** (scopo: *Pubblicità o marketing*; raccolto e
+  condiviso con Google AdMob), **Posizione approssimativa** (dall'IP, *Pubblicità*), **Interazioni con l'app**
+  e **Diagnostica** (*Pubblicità*, *Analisi* da parte dell'SDK). Indicare che i dati sono criptati in transito.
+- Descrizione: sostituire «No ads, no tracking.» / «Nessuna pubblicità, nessuna profilazione.» con
+  EN «Free with ads, or go Pro once and remove them.» · IT «Gratis con la pubblicità, oppure Pro una volta e
+  la togli.» e aggiungere i video con premio («Watch 10 videos to unlock…»).
+
+### App Store
+- *Privacy dell'app*: aggiungere **Identificatori → ID dispositivo**, **Dati d'uso → Dati pubblicitari /
+  Interazione con il prodotto**, **Posizione approssimativa**, **Diagnostica**: scopo *Pubblicità di terze parti*;
+  «usati per tracciare»: **No** (l'app non chiede il permesso ATT, quindi niente IDFA).
+- Stesso cambio di descrizione; nei testi dell'acquisto in-app è già scritto «No ads».

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../main.dart';
+import '../services/ads_service.dart';
 import '../services/app_state.dart';
 import '../services/support_service.dart';
 import '../services/sync_service.dart' show cloudErrorMessage;
@@ -203,6 +204,14 @@ class SettingsScreen extends StatelessWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => push(const ProScreen()),
                     ),
+                    // Scelte sulla privacy della pubblicità (Europa: consenso GDPR di Google).
+                    if (appState.adsPrivacyOption)
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: Text(tr('ads.privacy')),
+                        subtitle: Text(tr('ads.privacySub')),
+                        onTap: () => AdsService.instance.showPrivacyOptions(),
+                      ),
                     ListTile(
                       leading: Icon(appState.isCloud ? Icons.cloud : Icons.phone_android),
                       title: Text(s?.displayName ?? ''),

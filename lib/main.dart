@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'firebase_config.dart';
 import 'l10n.dart';
+import 'nav.dart';
 import 'screens/home_screen.dart';
 import 'screens/intro_screen.dart';
 import 'screens/login_screen.dart';
@@ -79,8 +80,10 @@ class _FamilyRecipesAppState extends State<FamilyRecipesApp> with WidgetsBinding
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && appState.syncStatus == SyncStatus.offline) {
-      appState.retrySync();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) appState.onAway();
+    if (state == AppLifecycleState.resumed) {
+      appState.onBack();
+      if (appState.syncStatus == SyncStatus.offline) appState.retrySync();
     }
   }
 
@@ -98,6 +101,7 @@ class _FamilyRecipesAppState extends State<FamilyRecipesApp> with WidgetsBinding
         final current = Locale(L10n.code);
         return MaterialApp(
           title: 'FamilyRecipes',
+          navigatorKey: appNavigator,
           debugShowCheckedModeBanner: false,
           locale: supported.contains(current) ? current : const Locale('en'),
           supportedLocales: supported,

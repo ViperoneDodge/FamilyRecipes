@@ -690,12 +690,21 @@ class UserData {
   /// Pianificazione dei pasti (solo su questo telefono).
   MealPlan plan;
 
+  /// Premi della pubblicità (versione gratuita): livello raggiunto (0–2), video verso il prossimo livello,
+  /// categoria sbloccata con il primo livello (null = non ancora scelta).
+  int rewardLevel;
+  int rewardProgress;
+  RecipeCategory? rewardCategory;
+
   UserData({
     List<Recipe>? recipes,
     this.personalBookId,
     List<FamilyGroup>? groups,
     Set<String>? uploaded,
     MealPlan? plan,
+    this.rewardLevel = 0,
+    this.rewardProgress = 0,
+    this.rewardCategory,
   })  : recipes = recipes ?? [],
         groups = groups ?? [],
         uploaded = uploaded ?? {},
@@ -709,6 +718,9 @@ class UserData {
         'groups': groups.map((g) => g.toJson()).toList(),
         'uploaded': uploaded.toList(),
         'plan': plan.toJson(),
+        if (rewardLevel > 0) 'rewardLevel': rewardLevel,
+        if (rewardProgress > 0) 'rewardProgress': rewardProgress,
+        if (rewardCategory != null) 'rewardCategory': rewardCategory!.name,
       };
 
   factory UserData.fromJson(Map<String, dynamic> j) => UserData(
@@ -720,6 +732,9 @@ class UserData {
         ],
         uploaded: _strings(j['uploaded']).toSet(),
         plan: MealPlan.fromJson(j['plan']),
+        rewardLevel: _int(j['rewardLevel']).clamp(0, 2),
+        rewardProgress: _int(j['rewardProgress']).clamp(0, 99),
+        rewardCategory: RecipeCategory.values.asNameMap()[j['rewardCategory']],
       );
 }
 

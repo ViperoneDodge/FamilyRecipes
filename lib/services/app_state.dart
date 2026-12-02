@@ -10,6 +10,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../version.dart';
+import 'ads_service.dart';
 import 'auth_service.dart';
 import 'backup_service.dart';
 import 'group_watch.dart';
@@ -142,7 +143,16 @@ class AppState extends ChangeNotifier {
   };
   static const int freeLimit = 3;
 
-  bool categoryOpen(RecipeCategory c) => isPro || freeCategories.contains(c);
+  /// Categorie aperte senza Pro: le quattro di base più quella sbloccata con la pubblicità.
+  Set<RecipeCategory> get openCategories => {
+        ...freeCategories,
+        if (data.rewardLevel >= 1 && data.rewardCategory != null) data.rewardCategory!,
+      };
+
+  /// Ricette per categoria senza Pro: 3, poi 4 e 6 con la pubblicità.
+  int get recipeLimit => freeLimit + AdsRules.extraRecipes(data.rewardLevel);
+
+  bool categoryOpen(RecipeCategory c) => isPro || openCategories.contains(c);
 
   String _bookKey(Recipe r) => isPersonal(r) ? '' : r.bookId!;
 
@@ -154,8 +164,10 @@ class AppState extends ChangeNotifier {
     final cached = _freeIds;
     if (cached != null) return cached;
     final by = <String, List<Recipe>>{};
+    final open = openCategories;
+    final limit = recipeLimit;
     for (final r in data.recipes) {
-      if (r.deleted || !freeCategories.contains(r.category)) continue;
+      if (r.deleted || !open.contains(r.category)) continue;
       by.putIfAbsent('${_bookKey(r)}|${r.category.name}', () => []).add(r);
     }
     final out = <String, Set<String>>{};
@@ -164,7 +176,7 @@ class AppState extends ChangeNotifier {
         final c = a.createdAt.compareTo(b.createdAt);
         return c != 0 ? c : a.id.compareTo(b.id);
       });
-      out[k] = {for (final r in list.take(freeLimit)) r.id};
+      out[k] = {for (final r in list.take(limit)) r.id};
     });
     return _freeIds = out;
   }
@@ -187,17 +199,17 @@ class AppState extends ChangeNotifier {
   /// La ricetta può stare (nuova, o con categoria/ricettario cambiati) nel suo ricettario e categoria.
   bool canPlace(Recipe r) {
     if (isPro) return true;
-    if (!freeCategories.contains(r.category)) return false;
+    if (!openCategories.contains(r.category)) return false;
     final old = recipeById(r.id);
     if (old != null && old.category == r.category && _bookKey(old) == _bookKey(r)) return withinFree(old);
-    return _countIn(_bookKey(r), r.category) < freeLimit;
+    return _countIn(_bookKey(r), r.category) < recipeLimit;
   }
 
   /// C'è ancora posto per almeno una ricetta nel ricettario (null = le mie).
   bool hasFreeSlot(String? bookId) {
     if (isPro) return true;
     final book = bookId == null || bookId == data.personalBookId ? '' : bookId;
-    return freeCategories.any((c) => _countIn(book, c) < freeLimit);
+    return openCategories.any((c) => _countIn(book, c) < recipeLimit);
   }
 
   /// Acquisto rimborsato o annullato (lo dice Google Play): Pro si spegne su questo telefono.
@@ -273,6 +285,11 @@ class AppState extends ChangeNotifier {
     startOnFavorites = settings?['start'] == 'plan'; // pagina iniziale: la pianificazione
     purchasedPro = settings?['pro'] == true;
     devPro = settings?['devPro'] == true;
+    int n(String k) => (settings?[k] as num?)?.toInt() ?? 0;
+    adsFirstSeen = n('adsFirstSeen');
+    adsLastShown = n('adsLastShown');
+    adsDay = n('adsDay');
+    adsDayCount = n('adsDayCount');
     final dv = settings?['devProVersion'];
     devProVersion = dv is String ? dv : null;
     if (devPro && (devProVersion != appVersion || !devCodeAllowed)) {
@@ -314,7 +331,14 @@ class AppState extends ChangeNotifier {
       await _loadWatch(s);
       _startSync();
       startPush();
+      _loadRewardsCloud(s);
     }
+    if (adsFirstSeen == 0) {
+      adsFirstSeen = DateTime.now().millisecondsSinceEpoch;
+      _writeSettings();
+    }
+    _startAds();
+    _markOpening();
   }
 
   Future<void> _loadWatch(Session s) async {
@@ -597,6 +621,10 @@ class AppState extends ChangeNotifier {
         if (purchasedPro) 'pro': true,
         if (devPro) 'devPro': true,
         if (devPro && devProVersion != null) 'devProVersion': devProVersion,
+        'adsFirstSeen': adsFirstSeen,
+        'adsLastShown': adsLastShown,
+        'adsDay': adsDay,
+        'adsDayCount': adsDayCount,
       });
 
   // ---- Preferiti ----
@@ -979,7 +1007,10 @@ class AppState extends ChangeNotifier {
 
   int get eventsMadeCount => data.plan.eventsMade.length;
 
-  bool get canCreateEvent => isPro || eventsMadeCount < freeEvents;
+  /// Menù creabili senza Pro: 3, poi 5 con il secondo livello della pubblicità.
+  int get eventLimit => freeEvents + AdsRules.extraEvents(data.rewardLevel);
+
+  bool get canCreateEvent => isPro || eventsMadeCount < eventLimit;
 
   /// Il menù si può modificare (in un gruppo serve un ruolo che non sia «solo lettura»).
   bool canEditEvent(MenuEvent e) => e.bookId == null || canAddTo(e.bookId);
@@ -1104,5 +1135,162 @@ class AppState extends ChangeNotifier {
     }
     await _savePlan();
     return skipped;
+  }
+
+  // ---- Pubblicità (versione gratuita, come MyFleetManager) ----
+
+  bool get rewardsAvailable => AdsService.supported && !isPro && session != null;
+
+  int get rewardLevel => data.rewardLevel;
+
+  int get rewardProgress => data.rewardProgress;
+
+  /// Categoria da scegliere: primo livello raggiunto ma categoria non ancora scelta.
+  bool get rewardCategoryPending => !isPro && data.rewardLevel >= 1 && data.rewardCategory == null;
+
+  /// Categorie che si possono sbloccare con il primo livello (non quelle di base, non i vecchi menù).
+  List<RecipeCategory> get rewardCategoryCandidates =>
+      [for (final c in RecipeCategory.values) if (!freeCategories.contains(c) && c != RecipeCategory.menu) c];
+
+  /// Guarda un video con premio. Esiti: 'none' (niente da sbloccare), 'notReady', 'noReward' (interrotto),
+  /// 'counted' (contato), 'unlocked' (nuovo livello).
+  Future<String> watchRewardAd() async {
+    if (!rewardsAvailable || data.rewardLevel >= AdsRules.maxLevel) return 'none';
+    final ads = AdsService.instance;
+    if (!ads.rewardedReady) {
+      ads.reloadRewarded();
+      return 'notReady';
+    }
+    final earned = await ads.showRewarded();
+    if (!earned) return 'noReward';
+    return addReward();
+  }
+
+  /// Conta un video guardato fino in fondo (separato per i test).
+  Future<String> addReward() async {
+    final before = data.rewardLevel;
+    final r = AdsRules.afterReward(data.rewardLevel, data.rewardProgress);
+    data.rewardLevel = r.level;
+    data.rewardProgress = r.progress;
+    notifyListeners();
+    await _persist();
+    _saveRewardsCloud();
+    return r.level > before ? 'unlocked' : 'counted';
+  }
+
+  /// Sceglie (una volta sola) la categoria sbloccata con il primo livello.
+  Future<bool> chooseRewardCategory(RecipeCategory c) async {
+    if (data.rewardLevel < 1 || data.rewardCategory != null || !rewardCategoryCandidates.contains(c)) return false;
+    data.rewardCategory = c;
+    notifyListeners();
+    await _persist();
+    _saveRewardsCloud();
+    return true;
+  }
+
+  void _saveRewardsCloud() {
+    final s = session;
+    if (s == null || !isCloud) return;
+    sync.saveRewards(s.key, data.rewardLevel, data.rewardProgress, data.rewardCategory?.name).catchError((_) {});
+  }
+
+  /// Con l'account online i premi valgono su tutti i telefoni: vince chi ne ha di più.
+  Future<void> _loadRewardsCloud(Session s) async {
+    try {
+      final c = await sync.readRewards(s.key);
+      if (!identical(session, s)) return;
+      final local = data.rewardLevel * AdsRules.adsPerLevel + data.rewardProgress;
+      final cloud = c.level * AdsRules.adsPerLevel + c.progress;
+      var changed = false;
+      if (cloud > local) {
+        data.rewardLevel = c.level.clamp(0, AdsRules.maxLevel);
+        data.rewardProgress = c.progress;
+        changed = true;
+      }
+      final cat = RecipeCategory.values.asNameMap()[c.category];
+      if (data.rewardCategory == null && cat != null) {
+        data.rewardCategory = cat;
+        changed = true;
+      }
+      if (changed) {
+        notifyListeners();
+        await _persist();
+      }
+      if (local > cloud || (c.category == null && data.rewardCategory != null)) _saveRewardsCloud();
+    } catch (_) {}
+  }
+
+  int adsFirstSeen = 0;
+  int adsLastShown = 0;
+  int adsDay = 0;
+  int adsDayCount = 0;
+
+  int get adsShownToday => adsDay == AdsRules.dayKey(DateTime.now()) ? adsDayCount : 0;
+
+  bool get adsAllowed =>
+      AdsService.supported &&
+      AdsRules.allowed(
+        hasSession: session != null,
+        pro: isPro,
+        locked: false,
+        firstSeen: adsFirstSeen,
+        lastShown: adsLastShown,
+        now: DateTime.now(),
+        shownToday: adsShownToday,
+      );
+
+  bool get adsPrivacyOption => AdsService.supported && !isPro && AdsService.instance.privacyRequired;
+
+  void _startAds() {
+    if (!AdsService.supported || session == null || isPro) return;
+    AdsService.instance.onChanged = notifyListeners;
+    AdsService.instance.start();
+    if (data.rewardLevel < AdsRules.maxLevel) AdsService.instance.preloadRewarded();
+  }
+
+  /// Dopo quanto tempo fuori dall'app il ritorno conta come una nuova apertura (con la pubblicità).
+  static const Duration restartAfter = Duration(minutes: 20);
+  static const Duration _openingValid = Duration(minutes: 2);
+  DateTime? _openingAt;
+  DateTime? _awaySince;
+
+  void _markOpening() {
+    _openingAt = DateTime.now();
+    maybeShowAd();
+  }
+
+  /// Mostra la pagina della pubblicità all'apertura, se le regole lo permettono.
+  void maybeShowAd() {
+    final at = _openingAt;
+    if (at == null) return;
+    if (DateTime.now().difference(at) > _openingValid) {
+      _openingAt = null;
+      return;
+    }
+    if (!adsAllowed) {
+      if (session != null && !isPro) _startAds();
+      return;
+    }
+    _openingAt = null;
+    AdsService.instance.showWhenReady(() {
+      final now = DateTime.now();
+      adsLastShown = now.millisecondsSinceEpoch;
+      adsDayCount = adsShownToday + 1;
+      adsDay = AdsRules.dayKey(now);
+      _writeSettings();
+    });
+  }
+
+  /// L'app va in secondo piano (non per colpa di un annuncio a schermo intero).
+  void onAway() {
+    if (AdsService.instance.showing) return;
+    _awaySince ??= DateTime.now();
+  }
+
+  /// L'app torna in primo piano: dopo [restartAfter] fuori conta come una nuova apertura.
+  void onBack() {
+    final since = _awaySince;
+    _awaySince = null;
+    if (since != null && DateTime.now().difference(since) >= restartAfter && session != null) _markOpening();
   }
 }
