@@ -4,22 +4,20 @@ Passaggio di consegne tra sessioni di Claude Code. Niente segreti qui: chiavi e 
 Si lavora per Gianluca, in italiano, risposte brevi.
 
 ## Dove lavorare
-- Repository **privato** `ViperoneDodge/FamilyRecipes`.
-- Rami:
-  - `main` = **1.12.0+24** (commit d156736): è la versione dell'AAB e di TestFlight.
-  - `claude/familyrecipes-app-7nxavy` = ramo di sviluppo, **main + commit del prossimo rilascio** (vedi sotto).
-  - `build-log` = solo il log dell'ultimo build Android (lo scrive `build.yml`), niente codice.
-- **Un push su `main` avvia subito il build Android e crea una Release**: farlo solo con l'OK di Gianluca.
-  Per rilasciare: alzare la versione, `git push origin HEAD:main` dal ramo di sviluppo, poi (se serve) avviare a
-  mano il workflow iPhone. I workflow si avviano anche con
-  `gh api -X POST repos/ViperoneDodge/FamilyRecipes/actions/workflows/<file>.yml/dispatches -f ref=<ramo>`.
+- Repository **privato** `ViperoneDodge/FamilyRecipes`. Dal 02/12/2026 **si lavora solo su `main`** (Gianluca ha
+  chiesto un unico ramo). Il vecchio ramo `claude/familyrecipes-app-7nxavy` è tutto dentro `main` e va cancellato
+  da GitHub (da qui il proxy non lo permette). `build-log` = solo il log dell'ultimo build Android (lo scrive `build.yml`).
+- **Ogni push su `main` avvia il build Android e crea una Release** (e, se cambia `docs/`, pubblica il sito).
+  Per salvare senza build (documentazione, lavoro a metà) scrivere **`[skip ci]`** nel messaggio del commit.
+  Pushare con build solo con l'OK di Gianluca. Il build iPhone si avvia a mano:
+  `gh api -X POST repos/ViperoneDodge/FamilyRecipes/actions/workflows/ios.yml/dispatches -f ref=main`.
 
 ## Stato delle versioni
 | Versione | Dove | Note |
 |---|---|---|
 | 1.12.0 (Android 24) | Release `v1.12.0-build32` | **AAB firmato con la chiave di caricamento** (SHA-1 `43:AF:5C:…:1C:83`) + APK |
 | 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
-| prossimo rilascio | ramo di sviluppo | vedi «Pronto per il prossimo rilascio» |
+| 1.13.0 (Android 25, iOS build 12) | main, Release `v1.13.0-build33`, TestFlight | con la pubblicità (**annunci di prova** finché non ci sono gli ID AdMob) |
 
 ## Cosa c'è nella 1.12.0
 - **Tre ambienti**: ricette per categoria · **Menù degli eventi** (scheda «Menù») · **Settimana** (pianificazione).
@@ -42,7 +40,7 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 - Avvisi in basso sempre a tempo (`persist: false`: con un pulsante Flutter 3.38 li lasciava fissi).
 - Linguette delle categorie che si rimpiccioliscono col testo grande.
 
-## In preparazione: 1.13.0+25 con la pubblicità (ramo di sviluppo, NON su main)
+## 1.13.0+25 con la pubblicità (su main dal 02/12, build Android 33 e iPhone 12)
 - Pubblicità come MyFleetManager (codice portato da `ViperoneDodge/myfleetmanager`): `lib/ads_config.dart`,
   `lib/services/ads_service.dart` (AdsRules + AdsService), `lib/widgets/ad_interlude.dart` (pagina scura),
   `lib/widgets/reward_section.dart` (premi nella schermata Pro), `lib/nav.dart`, `lib/platform.dart`.
@@ -51,7 +49,7 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 - **ID AdMob da inserire** (ora annunci di prova). Pro su App Store: 3,99 € (prezzo scelto il 02/12).
 - Cosa cambia nelle schede store: `STORE.md` sezione 6.
 
-## Pronto per il prossimo rilascio (solo sul ramo di sviluppo, NON su main)
+## Entrato nella 1.13.0 (oltre alla pubblicità)
 - **Menù di gruppo «Non sincronizzato»**: se il server rifiuta il menù resta sul telefono, icona nell'elenco e
   avviso con «Riprova» (`AppState.unsyncedEvents`, `retryEvent`).
 - **Salvataggi locali in fila** (`LocalStore._writeJson`): due scritture dello stesso file non si rubano più il `.tmp`.
