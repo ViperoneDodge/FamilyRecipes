@@ -10,6 +10,7 @@ import 'package:familyrecipes/screens/family_screen.dart';
 import 'package:familyrecipes/screens/home_screen.dart';
 import 'package:familyrecipes/screens/intro_screen.dart';
 import 'package:familyrecipes/screens/planner_screen.dart';
+import 'package:familyrecipes/screens/pro_screen.dart';
 import 'package:familyrecipes/screens/recipe_detail_screen.dart';
 import 'package:familyrecipes/screens/recipe_edit_screen.dart';
 import 'package:familyrecipes/screens/settings_screen.dart';
@@ -21,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 
 const me = 'demo-me';
 late Directory docs;
@@ -306,6 +308,21 @@ void main() {
           await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
         });
         await shot(tester, ShoppingScreen(start: weekStart(DateTime.now())), '24_shopping');
+        // Schermata Pro per la revisione dell'acquisto in-app (versione gratuita, con il prezzo).
+        appState.purchasedPro = false;
+        appState.pro
+          ..storeAvailable = true
+          ..product = ProductDetails(
+            id: 'familyrecipes_pro',
+            title: 'FamilyRecipes Pro',
+            description: '',
+            price: L10n.code == 'it' ? '3,99 €' : '€3.99',
+            rawPrice: 3.99,
+            currencyCode: 'EUR',
+          );
+        await shot(tester, const ProScreen(), '25_pro');
+        appState.pro.product = null;
+        appState.purchasedPro = true;
         appState.favRecipes = {'r1', 'r3'};
         appState.favGroups = {'FAM7Q2K9XW'};
         await shot(tester, const HomeScreen(), '19_favorites', then: () async {
