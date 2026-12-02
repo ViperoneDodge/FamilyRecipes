@@ -273,6 +273,14 @@ Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le 
 
 ## Prossima release
 
+- [x] **Menù di gruppo «non sincronizzato»** (segnalazione dell'agente test, MEDIO 1): se il server rifiuta
+  un menù condiviso nel gruppo (regole non pubblicate, non più nel gruppo…) prima l'errore era ignorato e
+  il menù spariva al primo aggiornamento del gruppo. Ora resta sul telefono, con l'icona nell'elenco e
+  l'avviso «Non sincronizzato» con **Riprova** nella scheda. Test in `test/eventi_test.dart`.
+- [x] **Salvataggi ravvicinati dello stesso file**: due scritture insieme si rubavano il file temporaneo
+  («Cannot rename file»); ora `LocalStore` le mette in fila. Test: `test/salvataggi_in_fila_test.dart`.
+- [x] Lista della spesa: in inglese «black pepper», «olive oil», «sea salt»… vanno nella dispensa.
+
 - [x] **Avviso dopo l'esportazione che non spariva** (PDF/Excel: «Salvato sul telefono… Condividi»): con
   Flutter 3.38 un avviso con un pulsante resta finché non lo si chiude. Ora `persist: false`, si chiude da solo
   dopo 8 s (e con la X prima); anche `showSnack` ha durata esplicita (4 s). Controllati tutti gli avvisi:

@@ -316,13 +316,25 @@ class SyncService {
     }, onError: (_) {});
   }
 
-  void pushMenu(String bookId, MenuEvent e) {
+  /// Manda il menù al gruppo. Senza rete la scrittura resta in coda (il Future aspetta); se il server la
+  /// rifiuta (per esempio regole non pubblicate o non più nel gruppo) restituisce false.
+  Future<bool> pushMenu(String bookId, MenuEvent e) async {
     final data = e.toJson()..remove('bookId');
-    _menus(bookId).doc(e.id).set(data).catchError((_) {});
+    try {
+      await _menus(bookId).doc(e.id).set(data);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  void deleteMenu(String bookId, String id) {
-    _menus(bookId).doc(id).delete().catchError((_) {});
+  Future<bool> deleteMenu(String bookId, String id) async {
+    try {
+      await _menus(bookId).doc(id).delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void push(String bookId, Recipe r) {

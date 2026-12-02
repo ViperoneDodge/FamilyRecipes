@@ -24,11 +24,24 @@ class LocalStore {
     }
   }
 
-  Future<void> _writeJson(String name, Map<String, dynamic> data) async {
-    final f = await _file(name);
-    final tmp = await _file('$name.tmp');
-    await tmp.writeAsString(jsonEncode(data), flush: true);
-    await tmp.rename(f.path);
+  /// Scritture in corso per file: una alla volta, così due salvataggi ravvicinati dello stesso file non si
+  /// rubano il file temporaneo (il secondo falliva con «Cannot rename file»).
+  final Map<String, Future<void>> _writing = {};
+
+  Future<void> _writeJson(String name, Map<String, dynamic> data) {
+    final text = jsonEncode(data); // si fotografano i dati adesso, non quando tocca a questa scrittura
+    final prev = _writing[name] ?? Future<void>.value();
+    final next = prev.catchError((_) {}).then((_) async {
+      final f = await _file(name);
+      final tmp = await _file('$name.tmp');
+      await tmp.writeAsString(text, flush: true);
+      await tmp.rename(f.path);
+    });
+    _writing[name] = next;
+    next.whenComplete(() {
+      if (identical(_writing[name], next)) _writing.remove(name);
+    }).catchError((_) {});
+    return next;
   }
 
   Future<Map<String, dynamic>> readAccounts() async =>

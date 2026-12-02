@@ -149,6 +149,10 @@ class EventsTab extends StatelessWidget {
           ].join('\n'),
         ),
         isThreeLine: true,
+        // Il gruppo non ha ricevuto il menù (per esempio regole non pubblicate): resta solo qui.
+        trailing: appState.isUnsynced(e)
+            ? Tooltip(message: tr('event.unsynced'), child: Icon(Icons.sync_problem, color: scheme.error))
+            : null,
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => EventEditScreen(event: MenuEvent.fromJson(e.toJson()) ?? e))),
       ),
@@ -333,6 +337,26 @@ class _EventEditScreenState extends State<EventEditScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(leading: const Icon(Icons.lock_outline), title: Text(tr('event.readOnly'))),
                 ),
+              ListenableBuilder(
+                listenable: appState,
+                builder: (context, _) => !appState.isUnsynced(e)
+                    ? const SizedBox.shrink()
+                    : Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Icon(Icons.sync_problem, color: scheme.error),
+                          title: Text(tr('event.unsynced')),
+                          subtitle: Text(tr('event.unsyncedInfo')),
+                          trailing: TextButton(
+                            onPressed: () {
+                              _collect();
+                              appState.retryEvent(e);
+                            },
+                            child: Text(tr('event.retry')),
+                          ),
+                        ),
+                      ),
+              ),
               TextField(
                 controller: _title,
                 enabled: !_ro,

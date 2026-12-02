@@ -178,12 +178,31 @@ void main() {
     expect(s.plan.entries(day, Meal.pranzo), hasLength(1));
   });
 
+  test('menù non sincronizzato: resta sul telefono quando arrivano i menù del gruppo', () {
+    final s = statoFinto(ricette: [lasagne])..purchasedPro = true;
+    final mio = MenuEvent(id: 'm1', title: 'Il mio', bookId: 'g1');
+    final altro = MenuEvent(id: 'm2', title: 'Di Anna', bookId: 'g1');
+    s.data.plan.events.addAll([mio, MenuEvent(id: 'vecchio', bookId: 'g1')]);
+    s.unsyncedEvents.add('m1');
+    s.debugMergeMenus('g1', [altro]);
+    expect(s.events.map((e) => e.id), unorderedEquals(['m1', 'm2']));
+    expect(s.isUnsynced(mio), isTrue);
+    // Quando il server lo ha, non è più «non sincronizzato».
+    s.unsyncedEvents.clear();
+    s.debugMergeMenus('g1', [altro, MenuEvent(id: 'm1', title: 'Il mio', bookId: 'g1')]);
+    expect(s.events.map((e) => e.id), unorderedEquals(['m1', 'm2']));
+  });
+
   for (final lingua in L10n.available) {
     testWidgets('$lingua, 320 px, testo ×1.3: elenco dei menù e scheda del menù senza overflow', (t) async {
       await t.runAsync(() => L10n.load(lingua));
       appState.data.plan.events
         ..clear()
         ..addAll([natale(), MenuEvent(id: 'e2', title: 'Grigliata', date: '2020-06-01'), MenuEvent(id: 'e3')]);
+      // Un menù non sincronizzato: icona nell'elenco e avviso con «Riprova» nella scheda.
+      appState.unsyncedEvents
+        ..clear()
+        ..add('e1');
       t.view.physicalSize = const Size(320, 640);
       t.view.devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -199,6 +218,7 @@ void main() {
       }
       await t.pumpWidget(_app(EventEditScreen(event: natale())));
       await t.pump(const Duration(milliseconds: 300));
+      expect(find.text(tr('event.retry')), findsOneWidget);
       await t.scrollUntilVisible(find.text('Pane di zia Rosa'), 200, scrollable: find.byType(Scrollable).first);
       await t.pump();
       expect(find.text('Gianfranco Bartolomeo'), findsOneWidget);

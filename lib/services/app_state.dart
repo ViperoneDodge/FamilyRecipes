@@ -1004,7 +1004,7 @@ class AppState extends ChangeNotifier {
     i < 0 ? data.plan.events.add(e) : data.plan.events[i] = e;
     if (isCloud) {
       if (old?.bookId != null && old!.bookId != e.bookId) sync.deleteMenu(old.bookId!, e.id);
-      if (e.bookId != null) sync.pushMenu(e.bookId!, e);
+      if (e.bookId != null) _pushMenu(e);
     }
     await _savePlan();
     return true;
@@ -1013,6 +1013,7 @@ class AppState extends ChangeNotifier {
   Future<void> deleteEvent(String id) {
     final e = eventById(id);
     if (e != null && e.bookId != null && isCloud) sync.deleteMenu(e.bookId!, id);
+    unsyncedEvents.remove(id);
     data.plan.events.removeWhere((x) => x.id == id);
     return _savePlan();
   }
@@ -1026,10 +1027,40 @@ class AppState extends ChangeNotifier {
     return copy;
   }
 
-  /// Menù di un gruppo arrivati dal server: sostituiscono quelli del gruppo che ci sono sul telefono.
+  /// Menù di gruppo che il server ha rifiutato: restano sul telefono, segnati «non sincronizzato».
+  final Set<String> unsyncedEvents = {};
+
+  bool isUnsynced(MenuEvent e) => unsyncedEvents.contains(e.id);
+
+  void _pushMenu(MenuEvent e) {
+    final bookId = e.bookId;
+    if (bookId == null) return;
+    sync.pushMenu(bookId, e).then((ok) {
+      final changed = ok ? unsyncedEvents.remove(e.id) : unsyncedEvents.add(e.id);
+      if (changed) notifyListeners();
+    });
+  }
+
+  /// Riprova a mandare al gruppo un menù non sincronizzato.
+  void retryEvent(MenuEvent e) {
+    unsyncedEvents.remove(e.id);
+    notifyListeners();
+    _pushMenu(e);
+  }
+
+  @visibleForTesting
+  void debugMergeMenus(String bookId, List<MenuEvent> remote) => _mergeMenus(bookId, remote);
+
+  /// Menù di un gruppo arrivati dal server: sostituiscono quelli del gruppo che ci sono sul telefono,
+  /// tranne quelli non sincronizzati (il server non li ha: si perderebbero).
   void _mergeMenus(String bookId, List<MenuEvent> remote) {
+    final keep = data.plan.events.where((e) => e.bookId == bookId && unsyncedEvents.contains(e.id)).toList();
     data.plan.events.removeWhere((e) => e.bookId == bookId);
-    data.plan.events.addAll(remote);
+    data.plan.events.addAll(remote.where((r) => !keep.any((k) => k.id == r.id)));
+    data.plan.events.addAll(keep);
+    for (final r in remote) {
+      if (!keep.any((k) => k.id == r.id)) unsyncedEvents.remove(r.id);
+    }
     notifyListeners();
     _persist();
   }
