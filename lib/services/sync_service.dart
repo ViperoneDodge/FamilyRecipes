@@ -93,6 +93,8 @@ class SyncService {
         'members': FieldValue.arrayUnion([s.key]),
         'memberEmails.${s.key}': s.email ?? s.displayName,
         'viewers': FieldValue.arrayUnion([s.key]),
+        // Un vecchio ruolo di amministratore non torna con il codice invito.
+        if (((data['admins'] as List?) ?? const []).contains(s.key)) 'admins': FieldValue.arrayRemove([s.key]),
       }).timeout(_timeout);
     }
     return FamilyGroup(
@@ -218,6 +220,7 @@ class SyncService {
         'members': FieldValue.arrayRemove([uid]),
         'memberEmails.$uid': FieldValue.delete(),
         'viewers': FieldValue.arrayRemove([uid]),
+        'admins': FieldValue.arrayRemove([uid]),
       });
 
   Future<void> setRole(String groupId, String uid, GroupRole role) {

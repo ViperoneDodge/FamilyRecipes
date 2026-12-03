@@ -60,7 +60,8 @@ const personalDoc = (uid) => ({
 });
 const join = (uid) => ({ members: arrayUnion(uid), [`memberEmails.${uid}`]: EMAIL(uid), viewers: arrayUnion(uid) });
 const leave = (uid) => ({ members: arrayRemove(uid), [`memberEmails.${uid}`]: deleteField(), viewers: arrayRemove(uid), admins: arrayRemove(uid) });
-const remove = (uid) => ({ members: arrayRemove(uid), [`memberEmails.${uid}`]: deleteField(), viewers: arrayRemove(uid) });
+const remove = (uid) => ({ members: arrayRemove(uid), [`memberEmails.${uid}`]: deleteField(), viewers: arrayRemove(uid), admins: arrayRemove(uid) });
+const joinClean = (uid) => ({ ...join(uid), admins: arrayRemove(uid) });
 const role = (uid, r) => ({
   admins: r === 'admin' ? arrayUnion(uid) : arrayRemove(uid),
   viewers: r === 'viewer' ? arrayUnion(uid) : arrayRemove(uid),
@@ -250,6 +251,26 @@ await seed();
 await limite('il proprietario elimina il gruppo lasciando ricette e foto orfane (nessuno potrà più cancellarle)',
   deleteDoc(doc(db(O), `books/${G}`)));
 await vietato('dopo l\'eliminazione: le ricette orfane non sono leggibili da nessun ex membro', getDoc(doc(db(E), `books/${G}/recipes/R1`)));
+
+console.log('\n== Vecchio admin che rientra con il codice (bug 03/12) ==');
+await seed();
+// Prima della correzione l'app toglieva il membro senza toglierlo da «admins»: lo simuliamo.
+await asAdmin((d) => updateDoc(doc(d, `books/${G}`), { members: arrayRemove(AD), [`memberEmails.${AD}`]: deleteField() }));
+await ok('AD rientra col codice e si toglie da admins (joinGroup)', updateDoc(doc(db(AD), `books/${G}`), joinClean(AD)));
+await vietato('…e non scrive ricette', setDoc(doc(db(AD), `books/${G}/recipes/RAD`), recipe('RAD', AD)));
+await seed();
+await asAdmin((d) => updateDoc(doc(d, `books/${G}`), { members: arrayRemove(AD), [`memberEmails.${AD}`]: deleteField() }));
+await ok('AD rientra con un\'app vecchia (resta in admins ma è in sola lettura)', updateDoc(doc(db(AD), `books/${G}`), join(AD)));
+await vietato('…non scrive ricette', setDoc(doc(db(AD), `books/${G}/recipes/RAD`), recipe('RAD', AD)));
+await vietato('…non rinomina il gruppo', updateDoc(doc(db(AD), `books/${G}`), { name: 'Mio' }));
+await vietato('…non promuove altri', updateDoc(doc(db(AD), `books/${G}`), role(V, 'admin')));
+await ok('il proprietario lo rimette admin (setRole admin)', updateDoc(doc(db(O), `books/${G}`), role(AD, 'admin')));
+await ok('…ora scrive ricette', setDoc(doc(db(AD), `books/${G}/recipes/RAD`), recipe('RAD', AD)));
+await seed();
+await ok('l\'app admin toglie AD dal gruppo (removeMember, anche da admins)',
+  updateDoc(doc(db('uidApp', { email: ADMIN_APP }), `books/${G}`), remove(AD)));
+await seed();
+await vietato('X entra togliendo dagli admin un altro (AD)', updateDoc(doc(db(X), `books/${G}`), { ...join(X), admins: arrayRemove(AD) }));
 
 console.log(`\n${res.ok} ok · ${res.buco.length} BUCHI · ${res.rotto.length} ROTTI · ${res.limite.length} limiti`);
 for (const b of res.buco) console.log('  BUCO  ', b);

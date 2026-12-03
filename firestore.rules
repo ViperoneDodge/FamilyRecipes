@@ -25,13 +25,18 @@ service cloud.firestore {
         return signedIn() && request.auth.uid in resource.data.members;
       }
 
+      // Amministratori effettivi: il creatore e chi è in `admins` senza essere in sola lettura.
       function adminsOf(d) {
-        return d.get('admins', []).concat([d.ownerUid]);
+        return d.get('admins', []).toSet().difference(d.get('viewers', []).toSet()).union([d.ownerUid].toSet());
       }
 
+      // Chi è in sola lettura non è amministratore anche se è rimasto in `admins` (rientrato col codice).
       function isGroupAdmin() {
         return isMember()
-          && (resource.data.get('personal', false) == true || request.auth.uid in adminsOf(resource.data));
+          && (resource.data.get('personal', false) == true
+            || request.auth.uid == resource.data.ownerUid
+            || (request.auth.uid in resource.data.get('admins', [])
+              && !(request.auth.uid in resource.data.get('viewers', []))));
       }
 
       function changed() {
@@ -74,8 +79,8 @@ service cloud.firestore {
         || (isGroupAdmin()
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.get('personal', false) == resource.data.get('personal', false)
-          && request.resource.data.get('admins', []).hasAll(resource.data.get('admins', []))
-          && request.resource.data.members.hasAll(adminsOf(resource.data)))
+          && request.resource.data.get('admins', []).toSet().union([resource.data.ownerUid].toSet()).hasAll(adminsOf(resource.data))
+          && request.resource.data.members.toSet().hasAll(adminsOf(resource.data)))
         // Un membro può solo uscire dal gruppo.
         || (isMember()
           && request.auth.uid != resource.data.ownerUid
@@ -90,7 +95,11 @@ service cloud.firestore {
         || (signedIn()
           && !isMember()
           && resource.data.get('personal', false) != true
-          && changed().hasOnly(['members', 'memberEmails', 'viewers'])
+          && changed().hasOnly(['members', 'memberEmails', 'viewers', 'admins'])
+          // Negli admin si può solo togliere sé stessi (un vecchio ruolo rimasto), non aggiungere.
+          && request.resource.data.get('admins', []).toSet().difference(resource.data.get('admins', []).toSet()).size() == 0
+          && resource.data.get('admins', []).toSet().difference(request.resource.data.get('admins', []).toSet())
+            .difference([request.auth.uid].toSet()).size() == 0
           && onlyOwnEmail()
           && request.resource.data.members.hasAll(resource.data.members)
           && request.resource.data.members.removeAll(resource.data.members).hasOnly([request.auth.uid])
@@ -113,7 +122,6 @@ service cloud.firestore {
         return isAdmin() || (signedIn()
           && request.auth.uid in book().members
           && (request.auth.uid == book().ownerUid
-            || request.auth.uid in book().get('admins', [])
             || !(request.auth.uid in book().get('viewers', []))));
       }
 

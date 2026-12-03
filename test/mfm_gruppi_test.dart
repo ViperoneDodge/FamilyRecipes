@@ -87,7 +87,8 @@ void main() {
     test('ruoli: il proprietario è sempre admin, anche se compare tra i «sola lettura»', () {
       final g = FamilyGroup(id: 'G', name: 'F', ownerUid: 'O', admins: {'A'}, viewers: {'O', 'A', 'V'});
       expect(g.roleOf('O'), GroupRole.admin);
-      expect(g.roleOf('A'), GroupRole.admin);
+      // Admin rimasto in `admins` ma rientrato in sola lettura (bug 03/12): conta la sola lettura.
+      expect(g.roleOf('A'), GroupRole.viewer);
       expect(g.roleOf('V'), GroupRole.viewer);
       expect(g.roleOf(''), GroupRole.editor);
       expect(g.roleOf(null), GroupRole.viewer);

@@ -328,8 +328,11 @@ class FamilyGroup {
 
   GroupRole roleOf(String? uid) {
     if (uid == null) return GroupRole.viewer;
-    if (uid == ownerUid || admins.contains(uid)) return GroupRole.admin;
+    // Chi è in sola lettura non è amministratore, anche se un vecchio ruolo è rimasto in `admins`
+    // (es. tolto dal gruppo e rientrato con il codice invito).
+    if (uid == ownerUid) return GroupRole.admin;
     if (viewers.contains(uid)) return GroupRole.viewer;
+    if (admins.contains(uid)) return GroupRole.admin;
     return GroupRole.editor;
   }
 
