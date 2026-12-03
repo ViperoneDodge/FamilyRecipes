@@ -6,13 +6,13 @@ import 'package:flutter/foundation.dart';
 class AdsConfig {
   // ID app (vanno anche nel manifest Android e nell'Info.plist: li mettono tool/patch_android.py e patch_ios.py).
   static const String androidAppId = 'ca-app-pub-6901766595403947~4176962739';
-  static const String iosAppId = '';
+  static const String iosAppId = 'ca-app-pub-6901766595403947~4456823470';
   static const String androidAppOpen = 'ca-app-pub-6901766595403947/6986336787';
-  static const String iosAppOpen = '';
+  static const String iosAppOpen = 'ca-app-pub-6901766595403947/2408797521';
   static const String androidRewarded = 'ca-app-pub-6901766595403947/2393107778';
-  static const String iosRewarded = '';
+  static const String iosRewarded = 'ca-app-pub-6901766595403947/4843389170';
   static const String androidNative = 'ca-app-pub-6901766595403947/2089233326';
-  static const String iosNative = '';
+  static const String iosNative = 'ca-app-pub-6901766595403947/8922234989';
 
   /// true: sempre annunci di prova (anche se ci sono le unità vere), e regole più rapide per provarli.
   static const bool testBuild = false;
