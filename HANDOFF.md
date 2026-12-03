@@ -17,7 +17,8 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 |---|---|---|
 | 1.12.0 (Android 24) | Release `v1.12.0-build32` | **AAB firmato con la chiave di caricamento** (SHA-1 `43:AF:5C:…:1C:83`) + APK |
 | 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
-| 1.13.0 (Android 25, iOS build 12) | main, Release `v1.13.0-build33`, TestFlight | con la pubblicità (**annunci di prova** finché non ci sono gli ID AdMob) |
+| 1.12.0 | **sugli store** (03/12) | prima versione pubblicata |
+| 1.13.0+26 (iOS build 13) | main, Release `v1.13.0-build34`, TestFlight | pubblicità con **ID AdMob veri** (03/12); `docs/app-ads.txt` pubblicato |
 
 ## Cosa c'è nella 1.12.0
 - **Tre ambienti**: ricette per categoria · **Menù degli eventi** (scheda «Menù») · **Settimana** (pianificazione).
@@ -46,7 +47,7 @@ Si lavora per Gianluca, in italiano, risposte brevi.
   `lib/widgets/reward_section.dart` (premi nella schermata Pro), `lib/nav.dart`, `lib/platform.dart`.
 - Premi: 10 video → +1 ricetta/categoria e 1 categoria a scelta; 20 video → altre 2 ricette e 2 menù
   (`AppState.recipeLimit`, `openCategories`, `eventLimit`; dati in `UserData.reward*` e in `users/{uid}`).
-- **ID AdMob da inserire** (ora annunci di prova). Pro su App Store: 3,99 € (prezzo scelto il 02/12).
+- ID AdMob veri in `lib/ads_config.dart`; messaggi GDPR e IDFA pubblicati in AdMob anche per FamilyRecipes. Da fare: collegare l'app iOS allo store in AdMob quando la trova; App Privacy Apple = tracciamento sì (Device ID, Advertising Data); Play: Annunci sì + Sicurezza dei dati. Pro su App Store: 3,99 € (prezzo scelto il 02/12).
 - Cosa cambia nelle schede store: `STORE.md` sezione 6.
 
 ## Entrato nella 1.13.0 (oltre alla pubblicità)
