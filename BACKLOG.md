@@ -287,6 +287,14 @@ Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le 
     SKAdNetwork); informativa privacy (`docs/privacy.html`) aggiornata con AdMob.
   - Test: `test/pubblicita_test.dart` (regole, limiti, scelta categoria, schermate in 36 lingue).
 
+## Versione 1.14.0 (build 27)
+- [x] Pubblicità con gli ID AdMob veri (Android e iOS), `app-ads.txt` sul sito.
+- [x] Gruppi: l'elenco si aggiorna anche se la copia sul telefono è uguale al server; dopo un errore riascolta.
+- [x] Gruppi: chi è tolto e rientra col codice resta in sola lettura (non torna amministratore); un admin non
+  può retrocedere un altro admin (regole pubblicate il 04/12).
+- [x] Gruppo → «Esporta in Excel»: tutte le ricette e i menù del gruppo nel modulo.
+- [x] QR del menù leggibile anche da un'immagine della galleria.
+
 ## Prossima release
 
 - [x] **Menù di gruppo «non sincronizzato»** (segnalazione dell'agente test, MEDIO 1): se il server rifiuta

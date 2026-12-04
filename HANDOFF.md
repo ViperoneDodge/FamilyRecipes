@@ -18,6 +18,7 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 | 1.12.0 (Android 24) | Release `v1.12.0-build32` | **AAB firmato con la chiave di caricamento** (SHA-1 `43:AF:5C:…:1C:83`) + APK |
 | 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
 | 1.12.0 | **sugli store** (03/12) | prima versione pubblicata |
+| 1.14.0+27 | main (04/12), Release e TestFlight | correzioni gruppi, Excel del gruppo, QR menù da galleria |
 | 1.13.0+26 (iOS build 13) | main, Release `v1.13.0-build34`, TestFlight | pubblicità con **ID AdMob veri** (03/12); `docs/app-ads.txt` pubblicato |
 
 ## Cosa c'è nella 1.12.0
