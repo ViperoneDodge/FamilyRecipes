@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/group_qr.dart';
 import '../widgets/recipe_browser.dart';
+import 'import_screen.dart' show exportRecipesFlow;
 import 'login_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'new_recipe.dart';
@@ -589,6 +590,13 @@ class GroupScreen extends StatelessWidget {
                       child: Text(tr('role.hint'), style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
                     ),
                   const SizedBox(height: 20),
+                  // Tutte le ricette (e i menù) del gruppo nel modulo Excel, per tutti i membri.
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.table_chart_outlined),
+                    title: Text(tr('xls.export')),
+                    onTap: () => exportRecipesFlow(context, excel: true, bookId: g.id),
+                  ),
                   if (manage)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

@@ -89,10 +89,11 @@ Future<void> _importPlanAndMenus(BuildContext context, Uint8List bytes, ({int me
 
 /// Esporta un ricettario (Le mie o un gruppo) in un file `.json` con le foto, da condividere o
 /// conservare come copia; si reimporta con [importRecipesFlow].
-Future<void> exportRecipesFlow(BuildContext context, {bool excel = false}) async {
+/// Con [bookId] esporta direttamente quel gruppo (dalla schermata del gruppo), senza chiedere.
+Future<void> exportRecipesFlow(BuildContext context, {bool excel = false, String? bookId}) async {
   final List<FamilyGroup> groups = appState.isCloud ? appState.data.groups : const [];
-  String? book = '';
-  if (groups.isNotEmpty) {
+  String? book = bookId ?? '';
+  if (bookId == null && groups.isNotEmpty) {
     book = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
