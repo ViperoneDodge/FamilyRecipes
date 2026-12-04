@@ -270,6 +270,11 @@ await seed();
 await ok('l\'app admin toglie AD dal gruppo (removeMember, anche da admins)',
   updateDoc(doc(db('uidApp', { email: ADMIN_APP }), `books/${G}`), remove(AD)));
 await seed();
+await vietato('l\'admin AD mette il proprietario in sola lettura', updateDoc(doc(db(AD), `books/${G}`), { viewers: arrayUnion(O) }));
+await ok('il proprietario dà admin a E (setRole admin)', updateDoc(doc(db(O), `books/${G}`), role(E, 'admin')));
+await vietato('l\'admin AD mette l\'admin E in sola lettura lasciandolo in admins', updateDoc(doc(db(AD), `books/${G}`), { viewers: arrayUnion(E) }));
+await vietato('l\'admin AD retrocede l\'admin E (setRole viewer)', updateDoc(doc(db(AD), `books/${G}`), role(E, 'viewer')));
+await seed();
 await vietato('X entra togliendo dagli admin un altro (AD)', updateDoc(doc(db(X), `books/${G}`), { ...join(X), admins: arrayRemove(AD) }));
 
 console.log(`\n${res.ok} ok · ${res.buco.length} BUCHI · ${res.rotto.length} ROTTI · ${res.limite.length} limiti`);

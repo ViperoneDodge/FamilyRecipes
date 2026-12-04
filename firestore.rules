@@ -80,7 +80,10 @@ service cloud.firestore {
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.get('personal', false) == resource.data.get('personal', false)
           && request.resource.data.get('admins', []).toSet().union([resource.data.ownerUid].toSet()).hasAll(adminsOf(resource.data))
-          && request.resource.data.members.toSet().hasAll(adminsOf(resource.data)))
+          && request.resource.data.members.toSet().hasAll(adminsOf(resource.data))
+          // …né metterli in sola lettura (la sola lettura toglie i permessi da admin).
+          && request.resource.data.get('viewers', []).toSet().intersection(adminsOf(resource.data))
+            .difference([request.auth.uid].toSet()).size() == 0)
         // Un membro può solo uscire dal gruppo.
         || (isMember()
           && request.auth.uid != resource.data.ownerUid
