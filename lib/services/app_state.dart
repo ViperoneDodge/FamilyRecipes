@@ -733,6 +733,13 @@ class AppState extends ChangeNotifier {
       onGroups: _onGroups,
       pushRecipe: _pushTo,
       onMenus: _mergeMenus,
+      onError: (e) {
+        debugPrint('Gruppi: ascolto interrotto ($e), riprovo tra 30 s');
+        syncStatus = SyncStatus.offline;
+        notifyListeners();
+        _retry?.cancel();
+        _retry = Timer(const Duration(seconds: 30), _startSync);
+      },
     );
   }
 

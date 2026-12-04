@@ -262,11 +262,17 @@ class SyncService {
     required List<Recipe> Function(String bookId) localRecipes,
     required void Function(String bookId, Recipe r) pushRecipe,
     void Function(String bookId, List<MenuEvent> remote)? onMenus,
+    void Function(Object error)? onError,
   }) {
     stop();
     _onMenus = onMenus;
     _listenRecipes(personalId, onRecipes, localRecipes, pushRecipe);
-    _groupsSub = _books.where('members', arrayContains: session.key).snapshots().listen((snap) {
+    // includeMetadataChanges: se la copia locale è uguale al server, la conferma del server arriva solo
+    // come cambio dei metadati; senza, l'elenco dei gruppi non veniva mai aggiornato (04/12).
+    _groupsSub = _books
+        .where('members', arrayContains: session.key)
+        .snapshots(includeMetadataChanges: true)
+        .listen((snap) {
       final groups = [
         for (final d in snap.docs)
           if (d.data()['personal'] != true) FamilyGroup.fromDoc(d.id, d.data()),
@@ -286,7 +292,11 @@ class SyncService {
         _listenMenus(g.id);
       }
       if (!snap.metadata.isFromCache) onGroups(groups);
-    }, onError: (_) {});
+    }, onError: (Object e) {
+      // Un ascolto che riceve un errore si chiude: chi chiama lo fa ripartire.
+      _groupsSub = null;
+      onError?.call(e);
+    });
   }
 
   void _listenRecipes(
