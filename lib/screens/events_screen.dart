@@ -20,7 +20,7 @@ import '../services/shopping_list.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dish_picker.dart';
-import '../widgets/group_qr.dart' show scanQr;
+import '../widgets/group_qr.dart' show qrFromImage, scanQr;
 import 'planner_screen.dart' show saveThenOfferShare;
 import 'pro_screen.dart';
 
@@ -45,8 +45,29 @@ Future<void> newEventFlow(BuildContext context) async {
 
 /// Legge il QR di un menù (fotocamera o foto) e lo aggiunge tra i propri, poi lo apre.
 Future<void> receiveEventFlow(BuildContext context) async {
-  final raw = await scanQr(context,
-      title: tr('event.scanTitle'), parse: (r) => MenuQr.decode(r) == null ? null : r, notFound: tr('event.qrNone'));
+  // Come per i gruppi: inquadrare il QR oppure leggerlo da un'immagine (es. ricevuta in chat).
+  final fromImage = await showModalBottomSheet<bool>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.qr_code_scanner),
+          title: Text(tr('family.scanQr')),
+          onTap: () => Navigator.pop(ctx, false),
+        ),
+        ListTile(
+          leading: const Icon(Icons.image_outlined),
+          title: Text(tr('family.qrFromImage')),
+          onTap: () => Navigator.pop(ctx, true),
+        ),
+      ]),
+    ),
+  );
+  if (fromImage == null || !context.mounted) return;
+  String? parse(String? r) => MenuQr.decode(r) == null ? null : r;
+  final raw = fromImage
+      ? await qrFromImage(context, parse: parse, notFound: tr('event.qrNone'))
+      : await scanQr(context, title: tr('event.scanTitle'), parse: parse, notFound: tr('event.qrNone'));
   final e = MenuQr.decode(raw);
   if (e == null || !context.mounted) return;
   final saved = await appState.receiveEvent(e);
