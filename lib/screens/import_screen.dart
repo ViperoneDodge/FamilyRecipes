@@ -93,6 +93,11 @@ Future<void> _importPlanAndMenus(BuildContext context, Uint8List bytes, ({int me
 Future<void> exportRecipesFlow(BuildContext context, {bool excel = false, String? bookId}) async {
   final List<FamilyGroup> groups = appState.isCloud ? appState.data.groups : const [];
   String? book = bookId ?? '';
+  // Gruppo chiesto dalla sua schermata ma non più tra i propri (tolto o eliminato nel frattempo).
+  if (bookId != null && !groups.any((g) => g.id == bookId)) {
+    showSnack(context, tr('family.unavailable'));
+    return;
+  }
   if (bookId == null && groups.isNotEmpty) {
     book = await showDialog<String>(
       context: context,
