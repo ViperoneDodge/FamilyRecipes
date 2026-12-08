@@ -1,4 +1,4 @@
-# HANDOFF – FamilyRecipes (02/12/2026)
+# HANDOFF – FamilyRecipes (08/12/2026)
 
 Passaggio di consegne tra sessioni di Claude Code. Niente segreti qui: chiavi e password le ha Gianluca.
 Si lavora per Gianluca, in italiano, risposte brevi.
@@ -11,15 +11,44 @@ Si lavora per Gianluca, in italiano, risposte brevi.
   Per salvare senza build (documentazione, lavoro a metà) scrivere **`[skip ci]`** nel messaggio del commit.
   Pushare con build solo con l'OK di Gianluca. Il build iPhone si avvia a mano:
   `gh api -X POST repos/ViperoneDodge/FamilyRecipes/actions/workflows/ios.yml/dispatches -f ref=main`.
+- Eccezione: ramo **`windows-prova`** (08/12) = `main` + un commit vuoto, serve solo a far partire la build Windows
+  di prova (`windows.yml`, come MyFleetManager). Per una nuova prova: riallinearlo a `main` e pusharlo, oppure
+  avviare `windows.yml` a mano con `ref=windows-prova`. Si può cancellare da GitHub quando non serve più.
+- Un'altra sessione («Agente Test & Controlli») rilegge i commit e manda segnalazioni: valutarle e correggerle.
 
 ## Stato delle versioni
 | Versione | Dove | Note |
 |---|---|---|
 | 1.12.0 (Android 24) | Release `v1.12.0-build32` | **AAB firmato con la chiave di caricamento** (SHA-1 `43:AF:5C:…:1C:83`) + APK |
 | 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
-| 1.12.0 | **sugli store** (03/12) | prima versione pubblicata |
-| 1.14.0+27 | main (04/12), Release e TestFlight | correzioni gruppi, Excel del gruppo, QR menù da galleria |
-| 1.13.0+26 (iOS build 13) | main, Release `v1.13.0-build34`, TestFlight | pubblicità con **ID AdMob veri** (03/12); `docs/app-ads.txt` pubblicato |
+| 1.12.0 | **sugli store** (03/12) | prima versione pubblicata, senza pubblicità |
+| 1.13.0+26 (iOS build 13) | Release `v1.13.0-build34`, TestFlight | pubblicità con **ID AdMob veri** (03/12); `docs/app-ads.txt` pubblicato |
+| **1.14.0+27** (iOS build 14) | Release `v1.14.0-build35`, TestFlight (04/12) | ultima: correzioni gruppi, Excel del gruppo, QR menù da galleria. Caricamento negli store a cura di Gianluca |
+| Windows (prova) | pre-release `v1.14.0_win…` (zip) | 08/12, vedi sotto |
+Su `main` dopo la 1.14.0, senza build: `868940e` (Esporta Excel del gruppo: avviso se il gruppo non c'è più) e le
+modifiche per Windows (innocue sui telefoni).
+
+## 1.14.0 (04/12) – cosa è cambiato
+- **Gruppi che non si aggiornavano** (andromedaryo vedeva «Nessun gruppo», l'admin non vedeva i nuovi membri;
+  i dati su Firestore erano giusti): l'ascolto `books where members array-contains` ora usa
+  `includeMetadataChanges: true` (prima, se la copia locale era uguale al server, `onGroups` non partiva mai) e
+  dopo un errore riparte da solo dopo 30 s (`SyncService.start(onError:)`). Verificato da Gianluca sui telefoni.
+- **Ruoli**: chi veniva tolto restava in `admins` e rientrando col codice tornava admin. Ora `removeMember` e
+  `joinGroup` lo tolgono da `admins`; in `roleOf` e nelle regole la sola lettura vince su `admins`; un admin non può
+  mettere un altro admin in sola lettura. **Regole pubblicate il 04/12** (commit `40178b3`, ripubblicate con
+  `2f46adc`): emulatore 103 ok, 0 buchi.
+- Gruppo → **«Esporta in Excel»** (tutte le ricette e i menù del gruppo, stesso modulo); QR del menù leggibile
+  anche **da un'immagine della galleria**.
+- Attenzione: «Elimina account» cancella i gruppi **creati** da quell'account (per tutti i membri).
+
+## Windows (prova, 08/12)
+- `.github/workflows/windows.yml` (runner windows-latest): `flutter create --platforms windows`, warning C++ non
+  bloccanti (come MFM), zip in una **pre-release**. Si estrae e si avvia `familyrecipes.exe`.
+- Nel codice `isWindows` (`lib/platform.dart`); su PC sono spenti pubblicità (già solo telefono), acquisti
+  (`ProService`), push, notifiche locali, accesso Google (resta email/password). Firebase su Windows usa le
+  opzioni dell'app Android (non c'è un'app web registrata): se la chiave API è limitata ad Android, l'accesso
+  online da PC non funziona → creare un'app **Web** in Firebase e usarne apiKey/appId per Windows (come MFM).
+- Senza implementazione su PC: lettura QR con fotocamera, lettura testo da foto (ML Kit), traduzione.
 
 ## Cosa c'è nella 1.12.0
 - **Tre ambienti**: ricette per categoria · **Menù degli eventi** (scheda «Menù») · **Settimana** (pianificazione).
@@ -89,8 +118,10 @@ Da fare (Gianluca, in Play Console; la guida passo passo è nella chat del 01/12
    `lib/firebase_config.dart` / `tool/google-services.json`.
 4. Produzione dopo i 14 giorni.
 
-App Store: build 11 su TestFlight; manca la scheda (testi e immagini pronti), il prodotto `familyrecipes_pro`,
-l'accordo «App a pagamento», e l'invio in revisione.
+Aggiornamento 08/12: la **1.12.0 è pubblicata su entrambi gli store** (03/12). Per le versioni con pubblicità:
+App Store Connect → App Privacy con Device ID e Advertising Data «used for tracking»; Play Console → Annunci sì e
+Sicurezza dei dati. In AdMob (stesso account di MFM): app Android e iOS con 3 unità ciascuna, messaggi GDPR e IDFA
+estesi a FamilyRecipes; l'app iOS va collegata allo store quando AdMob la trova.
 
 ## Decisioni già prese da Gianluca
 - Codice sviluppatore **PUZZOLO non si cambia** (rischio accettato). Nel codice solo l'sha256.
@@ -98,11 +129,11 @@ l'accordo «App a pagamento», e l'invio in revisione.
 - **Pro** = acquisto una tantum `familyrecipes_pro`. Gratis: Aperitivi/Primi/Secondi/Dolci, max 3 ricette per
   categoria per ricettario; suggerimento dello chef solo Pro; pianificazione 2 settimane di prova; **3 menù**.
 - Menù degli eventi separati dalle ricette; condivisibili nei gruppi o con QR.
-- Solo telefono: niente nome utente/password («Inizia su questo telefono»).
+- Accesso: «Inizia su questo telefono» (solo locale) oppure account online (email/password, Google, Apple su iPhone).
 - Scheda App Store principale in **inglese**.
 
 ## Build e prove
-- Flutter **3.38.x** (Dart 3.10). `flutter analyze` deve dire «No issues»; `flutter test` = **495 test** (~45 s).
+- Flutter **3.38.x** (Dart 3.10). `flutter analyze` deve dire «No issues»; `flutter test` = **534 test** (~50 s).
 - Il container non ha Flutter: si scarica da storage.googleapis.com (3.38.10) nello scratchpad.
   L'SDK Android si scarica da `dl.google.com` (abilitato nell'ambiente FamilyRecipes il 29/11): così si compila
   un **APK di prova in locale** (firmato con `keystore/debug.keystore`, come le APK di prova di GitHub).
@@ -111,7 +142,9 @@ l'accordo «App a pagamento», e l'invio in revisione.
   Se il job viene annullato senza passi («not acquired by Runner»), GitHub non aveva un Mac: rilanciarlo.
 - **Sito** (`sito.yml`, su push di `docs/**` o a mano) e **regole** (`firestore-rules.yml`, a mano).
 - Regole in locale: `npx firebase emulators:exec --only firestore --project demo-fr
-  "node tool/tests/rules_test.mjs firestore.rules"` (serve `@firebase/rules-unit-testing`).
+  "node tool/tests/rules_test.mjs firestore.rules"` (serve `@firebase/rules-unit-testing`; ora 103 prove).
+- APK di prova in locale senza Release: copia con `git archive` nello scratchpad, `flutter create`,
+  `python3 tool/patch_android.py`, `flutter build apk --release` (l'APK non va nel repository: 169 MB).
 - I log dei job Actions si leggono con `gh api repos/…/actions/jobs/<id>/logs`.
 - Lingue: 36 file `assets/l10n/*.json`, stesse chiavi (c'è un test). Ogni testo nuovo va tradotto.
 - Versione: `pubspec.yaml` (`X.Y.Z+N`) e `lib/version.dart` insieme; voce in `BACKLOG.md`.
