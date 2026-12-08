@@ -1,7 +1,10 @@
 name: Compila Windows (prova)
 
-# Solo a mano: versione di prova per PC (come MyFleetManager). Niente pubblicità, acquisti, push e accesso Google.
+# Versione di prova per PC (come MyFleetManager): parte con un push sul ramo windows-prova o a mano.
+# Niente pubblicità, acquisti, push e accesso Google.
 on:
+  push:
+    branches: [windows-prova]
   workflow_dispatch:
     inputs:
       nome:
