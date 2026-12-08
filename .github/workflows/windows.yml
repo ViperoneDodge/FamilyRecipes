@@ -32,6 +32,8 @@ jobs:
         shell: bash
         env:
           NOME: ${{ inputs.nome }}
+          # L'SDK C++ di Firebase (firebase_core 3.x) dichiara CMake < 3.5: con CMake 4 serve questa compatibilità.
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: |
           set -o pipefail
           VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
