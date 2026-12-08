@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
+import '../platform.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -314,14 +315,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 const SizedBox(height: 8),
                               ],
-                              OutlinedButton.icon(
+                              if (!isWindows) OutlinedButton.icon(
                                 onPressed: _busy ? null : () => _run(appState.auth.loginGoogle),
                                 icon: const Icon(Icons.g_mobiledata, size: 32),
                                 label: Text(tr('login.google')),
                                 style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10)),
                               ),
-                              const SizedBox(height: 6),
-                              Text(tr('login.googleInfo'),
+                              if (!isWindows) const SizedBox(height: 6),
+                              if (!isWindows) Text(tr('login.googleInfo'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
                             ],

@@ -4,6 +4,7 @@ import 'dart:ui' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../l10n.dart';
+import '../platform.dart';
 
 /// Notifiche locali: avvisi sulle novità nei gruppi (nuove ricette, modifiche).
 class NotificationService {
@@ -14,6 +15,7 @@ class NotificationService {
   static const Color _color = Color(0xFFB4532A);
 
   Future<void> init() async {
+    if (!isMobile) return;
     if (_ready) return;
     const android = AndroidInitializationSettings('@drawable/ic_stat_notify');
     const ios = DarwinInitializationSettings(
@@ -27,6 +29,7 @@ class NotificationService {
   }
 
   Future<void> refreshChannels() async {
+    if (!isMobile) return;
     if (!_ready) return;
     await _android?.createNotificationChannel(AndroidNotificationChannel(
       channelId,
@@ -41,6 +44,7 @@ class NotificationService {
       : null;
 
   Future<bool> enabled() async {
+    if (!isMobile) return true;
     await init();
     final a = _android;
     if (a == null) return true;
@@ -52,6 +56,7 @@ class NotificationService {
   }
 
   Future<void> requestPermission() async {
+    if (!isMobile) return;
     await init();
     if (Platform.isAndroid) {
       try {
@@ -77,6 +82,7 @@ class NotificationService {
       );
 
   Future<void> showRemote(String? title, String? body) async {
+    if (!isMobile) return;
     await init();
     await _plugin.show(
       100000 + DateTime.now().millisecondsSinceEpoch % 800000,
@@ -87,6 +93,7 @@ class NotificationService {
   }
 
   Future<void> showTest() async {
+    if (!isMobile) return;
     await init();
     await _plugin.show(0, tr('notify.testTitle'), tr('notify.testBody'), _details);
   }

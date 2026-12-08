@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../platform.dart';
+
 class PushService {
   String? token;
   String? _uid;
@@ -16,6 +18,7 @@ class PushService {
     String uid, {
     required void Function(String? title, String? body) onForeground,
   }) async {
+    if (!isMobile) return;
     _uid = uid;
     try {
       final m = FirebaseMessaging.instance;

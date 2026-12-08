@@ -1,0 +1,57 @@
+name: Compila Windows (prova)
+
+# Solo a mano: versione di prova per PC (come MyFleetManager). Niente pubblicità, acquisti, push e accesso Google.
+on:
+  workflow_dispatch:
+    inputs:
+      nome:
+        description: Nome della prova (es. 1.14.0_win1)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.x'
+          channel: stable
+          cache: true
+
+      - name: Prepara progetto e compila
+        id: build
+        shell: bash
+        env:
+          NOME: ${{ inputs.nome }}
+        run: |
+          set -o pipefail
+          VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ -n "$NOME" ]; then VER="$NOME"; else VER="${VER}_win${{ github.run_number }}"; fi
+          {
+            flutter create --org it.familyrecipes --project-name familyrecipes --platforms windows . &&
+            rm -rf test &&
+            sed -i '0,/^project(/s//add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)\nproject(/' windows/CMakeLists.txt &&
+            sed -i 's#/W4 /WX#/W4#' windows/CMakeLists.txt &&
+            flutter pub get &&
+            flutter build windows --release
+          } 2>&1 | tee build.log
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Prepara lo zip
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath FamilyRecipes-Windows-v${{ steps.build.outputs.ver }}.zip
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.build.outputs.ver }}-build${{ github.run_number }}
+          name: FamilyRecipes Windows ${{ steps.build.outputs.ver }} (prova)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: Prova per Windows. Scarica lo zip, estrailo in una cartella e avvia familyrecipes.exe.
+          files: FamilyRecipes-Windows-v${{ steps.build.outputs.ver }}.zip

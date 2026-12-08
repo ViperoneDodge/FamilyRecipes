@@ -6,11 +6,14 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'dart:io' show Platform;
 
+import '../platform.dart';
+
 /// Acquisto una tantum di FamilyRecipes Pro (Google Play e App Store).
 class ProService {
   static const String productId = 'familyrecipes_pro';
 
-  final InAppPurchase _iap = InAppPurchase.instance;
+  // Getter: su PC il plugin non c'è e l'istanza non va creata.
+  InAppPurchase get _iap => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   bool storeAvailable = false;
@@ -23,7 +26,7 @@ class ProService {
     required void Function() onChanged,
     void Function()? onRevoked,
   }) async {
-    if (kIsWeb) return;
+    if (!isMobile) return;
     try {
       _sub ??= _iap.purchaseStream.listen((list) async {
         for (final p in list) {
@@ -84,7 +87,7 @@ class ProService {
   }
 
   Future<bool> buy() async {
-    if (kIsWeb) return false;
+    if (!isMobile) return false;
     final p = product;
     if (!storeAvailable || p == null) return false;
     lastError = null;
@@ -99,7 +102,7 @@ class ProService {
   }
 
   Future<void> restore() async {
-    if (kIsWeb) return;
+    if (!isMobile) return;
     if (!storeAvailable) return;
     try {
       await _iap.restorePurchases();
