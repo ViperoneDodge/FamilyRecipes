@@ -43,7 +43,8 @@ modifiche per Windows (innocue sui telefoni).
 
 ## Windows (prova, 08/12)
 - `.github/workflows/windows.yml` (runner windows-latest): `flutter create --platforms windows`, warning C++ non
-  bloccanti (come MFM), zip in una **pre-release**. Si estrae e si avvia `familyrecipes.exe`.
+  bloccanti (come MFM), zip in una **pre-release**. Serve `CMAKE_POLICY_VERSION_MINIMUM=3.5` (l'SDK C++ di
+  firebase_core 3.x dichiara CMake < 3.5). Prima prova riuscita: pre-release `v1.14.0_win2-build2`. Si estrae e si avvia `familyrecipes.exe`.
 - Nel codice `isWindows` (`lib/platform.dart`); su PC sono spenti pubblicità (già solo telefono), acquisti
   (`ProService`), push, notifiche locali, accesso Google (resta email/password). Firebase su Windows usa le
   opzioni dell'app Android (non c'è un'app web registrata): se la chiave API è limitata ad Android, l'accesso
