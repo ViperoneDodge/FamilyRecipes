@@ -51,6 +51,24 @@ modifiche per Windows (innocue sui telefoni).
   online da PC non funziona → creare un'app **Web** in Firebase e usarne apiKey/appId per Windows (come MFM).
 - Senza implementazione su PC: lettura QR con fotocamera, lettura testo da foto (ML Kit), traduzione.
 
+## Windows come MyFleetManager 2.7 (09/12, solo sul ramo `windows-prova`, commit `6b985cb`)
+Richiesta di Gianluca (via Jarvis, confermata in chat): portate le modifiche Windows di MFM (`windows-prova` e
+`versione-2.7`). Build di prova: pre-release `v1.14.0_win3-build3`. **Non ancora su `main`.**
+- Finestra larga quanto la pagina, nome e icona (`tool/patch_windows.py`), Esc per tornare indietro.
+- Su PC i file si salvano davvero (`lib/services/save_file.dart`: `saveBytesAs`, `shareOrSaveFile` al posto di
+  «Condividi»); dati in AppData invece di Documenti; niente scheda Notifiche.
+- Scritte «computer» al posto di «telefono» (`chiave@pc`, 16 chiavi in 36 lingue, usate solo su Windows).
+- Impostazioni → Account: tipo di accesso (Google, Apple, email).
+- **Impostazioni sull'account** (`users/{uid}.prefs`: tema, lingua, ordine, preferiti, pagina iniziale): il
+  telefono comanda, il PC le adotta; `deviceId` per non riprendere le proprie.
+- **Codice per il PC** (solo Pro, per chi entra con Google/Apple): Impostazioni → Account sul telefono genera il
+  codice (imposta il segreto come password e salva `pccodes/{id}`), sul PC «Entra con il codice del telefono».
+  **Regole con `pccodes` pubblicate il 09/12 dal ramo `windows-prova`**: se si ripubblicano le regole da `main`
+  prima di unire il ramo, `pccodes` sparisce. Emulatore: 116 ok, 0 buchi.
+- Per provare il codice serve un telefono con questo codice (APK dal ramo `windows-prova`).
+- Non portato (senza equivalente in FR): condivisione del singolo veicolo, valute, campi Excel dei veicoli,
+  tipo di accesso dei membri nei gruppi (`memberVia`, richiede regole sui gruppi).
+
 ## Cosa c'è nella 1.12.0
 - **Tre ambienti**: ricette per categoria · **Menù degli eventi** (scheda «Menù») · **Settimana** (pianificazione).
 - **Menù degli eventi** (`MenuEvent`/`EventDish` in `models.dart`, `lib/screens/events_screen.dart`): nome, data,
