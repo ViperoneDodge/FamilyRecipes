@@ -35,12 +35,12 @@ String _eventDay(MenuEvent e, {bool long = false}) {
 }
 
 /// Apre un menù nuovo (vuoto) da compilare. Senza Pro se ne creano al massimo [AppState.freeEvents].
-Future<void> newEventFlow(BuildContext context) async {
+Future<void> newEventFlow(BuildContext context, {String? bookId}) async {
   if (!appState.canCreateEvent) {
     await showProOffer(context, tr('event.proLimit', {'n': appState.eventLimit}));
     return;
   }
-  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent(), isNew: true)));
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventEditScreen(event: MenuEvent()..bookId = bookId, isNew: true)));
 }
 
 /// Legge il QR di un menù (fotocamera o foto) e lo aggiunge tra i propri, poi lo apre.
@@ -124,7 +124,7 @@ class EventsTab extends StatelessWidget {
             // Divisore prima del primo menù passato.
             if (e.date.isNotEmpty && e.date.compareTo(today) < 0 && (i == 0 || !(list[i - 1].date.isNotEmpty && list[i - 1].date.compareTo(today) < 0)))
               HandHeader(tr('event.past'), icon: Icons.history),
-            _card(context, e),
+            eventCard(context, e),
           ],
         ]);
       },
@@ -145,7 +145,10 @@ class EventsTab extends StatelessWidget {
     );
   }
 
-  Widget _card(BuildContext context, MenuEvent e) {
+}
+
+/// Scheda di un menù (elenco Menù e linguetta Menù di un gruppo).
+Widget eventCard(BuildContext context, MenuEvent e) {
     final scheme = Theme.of(context).colorScheme;
     final details = [
       _eventDay(e),
@@ -178,7 +181,6 @@ class EventsTab extends StatelessWidget {
             builder: (_) => EventEditScreen(event: MenuEvent.fromJson(e.toJson()) ?? e))),
       ),
     );
-  }
 }
 
 /// Menù di un evento: nome, data, luogo, commensali e piatti (ricette dell'app o solo nomi), ognuno con chi
