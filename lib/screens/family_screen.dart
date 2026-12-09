@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/group_qr.dart';
 import '../widgets/recipe_browser.dart';
+import 'events_screen.dart' show eventCard, newEventFlow;
 import 'import_screen.dart' show exportRecipesFlow;
 import 'login_screen.dart';
 import 'recipe_detail_screen.dart';
@@ -192,14 +193,27 @@ class GroupBookScreen extends StatelessWidget {
                       onLongPress: (r) => recipeActionsSheet(context, r),
                       emptyTitle: tr('family.noRecipes'),
                       emptyHint: appState.canAddTo(g.id) ? tr('family.noRecipesHint') : null,
+                      menus: [
+                        for (final e in appState.events.where((e) => e.bookId == g.id)) eventCard(context, e),
+                      ],
                     ),
             ),
+            // Come in «Le mie»: «Nuovo menù» (già assegnato al gruppo) e «Nuova ricetta».
             floatingActionButton: g != null && appState.canAddTo(g.id)
-                ? FloatingActionButton.extended(
-                    onPressed: () => newRecipeFlow(context, bookId: g.id),
-                    icon: const Icon(Icons.add),
-                    label: Text(tr('recipe.new')),
-                  )
+                ? Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.end, children: [
+                    FloatingActionButton.extended(
+                      heroTag: 'newEvent',
+                      onPressed: () => newEventFlow(context, bookId: g.id),
+                      icon: const Icon(Icons.restaurant_menu),
+                      label: Text(tr('event.new')),
+                    ),
+                    FloatingActionButton.extended(
+                      heroTag: 'newRecipe',
+                      onPressed: () => newRecipeFlow(context, bookId: g.id),
+                      icon: const Icon(Icons.add),
+                      label: Text(tr('recipe.new')),
+                    ),
+                  ])
                 : null,
           ),
         );

@@ -26,6 +26,9 @@ class RecipeBrowser extends StatefulWidget {
   final String? selectedId;
   final ValueChanged<RecipeCategory?>? onCategoryChanged;
 
+  /// Menù degli eventi da mostrare nella linguetta «Menù» (es. quelli di un gruppo).
+  final List<Widget> menus;
+
   const RecipeBrowser({
     super.key,
     required this.recipes,
@@ -41,6 +44,7 @@ class RecipeBrowser extends StatefulWidget {
     this.showCategoryChips = true,
     this.selectedId,
     this.onCategoryChanged,
+    this.menus = const [],
   });
 
   @override
@@ -65,6 +69,8 @@ class _RecipeBrowserState extends State<RecipeBrowser> {
   @override
   Widget build(BuildContext context) {
     final all = widget.recipes;
+    final menus = widget.menus;
+    final showMenus = menus.isNotEmpty && (_cat == null || _cat == RecipeCategory.menu) && _q.text.trim().isEmpty;
     final q = _q.text.trim().toLowerCase();
     final list = all
         .where((r) => _cat == null || r.category == _cat)
@@ -89,7 +95,7 @@ class _RecipeBrowserState extends State<RecipeBrowser> {
           ...widget.header,
           if (_cat != null && !appState.categoryOpen(_cat!))
             ProTeaser(icon: categoryIcon(_cat!), text: tr('pro.reasonCategory', {'cat': categoryLabel(_cat!)})),
-          if (all.isNotEmpty) ...[
+          if (all.isNotEmpty || menus.isNotEmpty) ...[
             TextField(
               controller: _q,
               onChanged: (_) => setState(() {}),
@@ -113,7 +119,7 @@ class _RecipeBrowserState extends State<RecipeBrowser> {
             const Spacer(),
             if (list.length > 1) sortOrderButton(context) else const SizedBox(height: 40),
           ]),
-          if (list.isEmpty && (_cat == null || appState.categoryOpen(_cat!)))
+          if (list.isEmpty && !showMenus && (_cat == null || appState.categoryOpen(_cat!)))
             all.isEmpty
                 ? EmptyState(
                     icon: _cat == null ? Icons.menu_book_outlined : categoryIcon(_cat!),
@@ -133,12 +139,17 @@ class _RecipeBrowserState extends State<RecipeBrowser> {
               HandHeader(categoryLabel(list[i].category), icon: categoryIcon(list[i].category)),
             _card(list[i], list),
           ],
+          if (showMenus) ...[
+            if (grouped || list.isNotEmpty) HandHeader(categoryLabel(RecipeCategory.menu), icon: categoryIcon(RecipeCategory.menu)),
+            ...menus,
+          ],
           ...widget.footer,
         ],
       ),
     );
     if (!widget.showCategoryChips) return listView;
-    int count(RecipeCategory? c) => _count(all, c);
+    int count(RecipeCategory? c) =>
+        _count(all, c) + (c == null || c == RecipeCategory.menu ? menus.length : 0);
     switch (appState.theme.tabs) {
       case TabsStyle.top:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
