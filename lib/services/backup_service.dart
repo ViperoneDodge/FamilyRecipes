@@ -7,6 +7,7 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../platform.dart';
 import '../models.dart';
 import '../version.dart';
 
@@ -65,7 +66,7 @@ class BackupService {
   static Directory? baseOverride;
 
   static Future<Directory> _dir(String user) async {
-    final base = baseOverride ?? await getApplicationDocumentsDirectory();
+    final base = baseOverride ?? (isWindows ? await getApplicationSupportDirectory() : await getApplicationDocumentsDirectory());
     final safe = user.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     final d = Directory('${base.path}/backups/${safe.isEmpty ? '_device' : safe}');
     await d.create(recursive: true);

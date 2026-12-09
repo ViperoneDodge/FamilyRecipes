@@ -45,6 +45,36 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Sul PC: accesso con il codice generato dal telefono (Impostazioni → Account → Codice per il PC).
+  Future<void> _pcCode() async {
+    final ctrl = TextEditingController();
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.smartphone),
+        title: Text(tr('pc.login')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(tr('pc.loginInfo')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(labelText: tr('pc.field'), border: const OutlineInputBorder()),
+            onSubmitted: (v) => Navigator.pop(ctx, v),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(tr('login.signIn'))),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (raw == null || raw.trim().isEmpty || !mounted) return;
+    await _run(() => appState.auth.loginPcCode(raw));
+  }
+
   Future<void> _run(Future<Session> Function() action) async {
     setState(() => _busy = true);
     try {
@@ -315,6 +345,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 const SizedBox(height: 8),
                               ],
+                              if (isWindows)
+                                OutlinedButton.icon(
+                                  onPressed: _busy ? null : _pcCode,
+                                  icon: const Icon(Icons.smartphone),
+                                  label: Text(tr('pc.login')),
+                                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10)),
+                                ),
                               if (!isWindows) OutlinedButton.icon(
                                 onPressed: _busy ? null : () => _run(appState.auth.loginGoogle),
                                 icon: const Icon(Icons.g_mobiledata, size: 32),

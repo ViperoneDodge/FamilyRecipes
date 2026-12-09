@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../services/save_file.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
@@ -611,10 +611,9 @@ class _EventQrDialogState extends State<_EventQrDialog> {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/${PdfExport.fileName(widget.event.displayTitle).replaceAll(RegExp(r'\.pdf$'), '.png')}');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'image/png')],
-        text: tr('event.qrShareText', {'name': widget.event.displayTitle}),
-      ));
+      if (!mounted) return;
+      await shareOrSaveFile(context, file.path, 'image/png',
+          text: tr('event.qrShareText', {'name': widget.event.displayTitle}));
     } catch (err) {
       if (mounted) showSnack(context, '$err');
     } finally {

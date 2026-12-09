@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../platform.dart';
 import '../theme.dart';
 import '../version.dart';
 import 'ads_service.dart';
@@ -16,6 +17,7 @@ import 'backup_service.dart';
 import 'group_watch.dart';
 import 'local_store.dart';
 import 'notification_service.dart';
+import 'pc_code.dart';
 import 'photo_store.dart';
 import 'pro_service.dart';
 import 'push_service.dart';
@@ -290,6 +292,15 @@ class AppState extends ChangeNotifier {
     adsLastShown = n('adsLastShown');
     adsDay = n('adsDay');
     adsDayCount = n('adsDayCount');
+    pcCodeId = settings?['pcCodeId'] is String ? settings!['pcCodeId'] as String : null;
+    prefsAt = n('prefsAt');
+    deviceId = settings?['deviceId'] is String ? settings!['deviceId'] as String : '';
+    if (deviceId.isEmpty) {
+      deviceId = newId(12);
+      try {
+        await _writeSettings();
+      } catch (_) {}
+    }
     final dv = settings?['devProVersion'];
     devProVersion = dv is String ? dv : null;
     if (devPro && (devProVersion != appVersion || !devCodeAllowed)) {
@@ -332,10 +343,11 @@ class AppState extends ChangeNotifier {
       _startSync();
       startPush();
       _loadRewardsCloud(s);
+      _loadPrefsCloud(s);
     }
     if (adsFirstSeen == 0) {
       adsFirstSeen = DateTime.now().millisecondsSinceEpoch;
-      _writeSettings();
+      _writeSettings().catchError((_) {});
     }
     _startAds();
     _markOpening();
@@ -408,6 +420,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     sync.stop();
+    _stopPrefs();
     await scheduleGroupWatch(false);
     watch = GroupWatchState();
     await watch.save();
@@ -425,6 +438,7 @@ class AppState extends ChangeNotifier {
     final s = session;
     if (s == null || !isCloud) return true;
     sync.stop();
+    _stopPrefs();
     _retry?.cancel();
     await push.stop();
     try {
@@ -497,7 +511,7 @@ class AppState extends ChangeNotifier {
       data.recipes.add(moved);
       if (favRecipes.remove(old.id)) {
         favRecipes.add(moved.id);
-        _writeSettings();
+        _writeSettings().catchError((_) {});
       }
       r = moved;
     } else if (i >= 0) {
@@ -625,7 +639,137 @@ class AppState extends ChangeNotifier {
         'adsLastShown': adsLastShown,
         'adsDay': adsDay,
         'adsDayCount': adsDayCount,
-      });
+        if (pcCodeId != null) 'pcCodeId': pcCodeId,
+        'prefsAt': prefsAt,
+        'deviceId': deviceId,
+      }).then((_) => _prefsChanged());
+
+  // ---- Impostazioni sull'account (come MyFleetManager 2.7) ----
+  // Tema, lingua, ordine, preferiti e pagina iniziale si salvano in `users/{uid}.prefs` e si ritrovano su
+  // ogni dispositivo. Il telefono comanda: il PC adotta quelle del telefono e non le sovrascrive.
+
+  int prefsAt = 0;
+  String deviceId = '';
+  String? _prefsSent;
+  Timer? _prefsTimer;
+  bool _prefsLoading = false;
+  bool _prefsReady = false;
+  bool _cloudPrefsMobile = false;
+  StreamSubscription<Map<String, dynamic>?>? _prefsSub;
+  Future<void> _prefsChain = Future.value();
+
+  Map<String, dynamic> _prefsJson() => {
+        'theme': theme.toJson(),
+        'lang': langPref,
+        'sortNewest': sortNewestFirst,
+        'favRecipes': (favRecipes.toList()..sort()),
+        'favGroups': (favGroups.toList()..sort()),
+        'start': startOnFavorites ? 'plan' : 'recipes',
+        'from': isMobile ? 'mobile' : platformName,
+        'device': deviceId,
+        'langEff': L10n.code,
+      };
+
+  void _prefsChanged() {
+    final s = session;
+    if (_prefsLoading || !_prefsReady || s == null || s.mode != AccountMode.cloud) return;
+    if (!isMobile && _cloudPrefsMobile) return;
+    final now = jsonEncode(_prefsJson());
+    if (now == _prefsSent) return;
+    _prefsTimer?.cancel();
+    _prefsTimer = Timer(const Duration(seconds: 3), () async {
+      if (!identical(session, s)) return;
+      final body = jsonEncode(_prefsJson());
+      if (body == _prefsSent) return;
+      prefsAt = DateTime.now().millisecondsSinceEpoch;
+      try {
+        await sync.savePrefs(s.key, {..._prefsJson(), 'at': prefsAt});
+        _prefsSent = body;
+        await _writeSettings();
+      } catch (_) {}
+    });
+  }
+
+  void _loadPrefsCloud(Session s) {
+    _prefsSub?.cancel();
+    _prefsSub = sync.watchPrefs(s.key).listen((p) {
+      if (identical(session, s)) _prefsChain = _prefsChain.then((_) => _applyCloudPrefs(s, p)).catchError((_) {});
+    }, onError: (_) {});
+  }
+
+  void _stopPrefs() {
+    _prefsSub?.cancel();
+    _prefsSub = null;
+    _prefsTimer?.cancel();
+    _prefsReady = false;
+    _cloudPrefsMobile = false;
+    _prefsSent = null;
+  }
+
+  Future<void> _applyCloudPrefs(Session s, Map<String, dynamic>? p) async {
+    try {
+      if (!identical(session, s)) return;
+      _prefsReady = true;
+      _cloudPrefsMobile = p?['from'] == 'mobile';
+      if (p == null) {
+        _prefsChanged();
+        return;
+      }
+      final at = (p['at'] as num?)?.toInt() ?? 0;
+      final own = p['device'] == deviceId;
+      final apply =
+          !own && (isMobile ? at > prefsAt && _cloudPrefsMobile : (_cloudPrefsMobile ? at != prefsAt : at > prefsAt));
+      if (!apply) {
+        _prefsChanged();
+        return;
+      }
+      _prefsLoading = true;
+      try {
+        final t = p['theme'];
+        if (t is Map) {
+          try {
+            theme = ThemeSettings.fromJson(Map<String, dynamic>.from(t));
+          } catch (_) {}
+        }
+        var lang = p['lang'] is String ? p['lang'] as String : null;
+        if (lang == null && !isMobile && p['langEff'] is String) lang = p['langEff'] as String;
+        if (lang != langPref) {
+          langPref = lang;
+          await L10n.load(L10n.resolve(lang));
+        }
+        if (p['sortNewest'] is bool) sortNewestFirst = p['sortNewest'] as bool;
+        Set<String> ids(Object? v) => {if (v is List) for (final e in v) '$e'};
+        if (p['favRecipes'] is List) favRecipes = ids(p['favRecipes']);
+        if (p['favGroups'] is List) favGroups = ids(p['favGroups']);
+        if (p['start'] is String) startOnFavorites = p['start'] == 'plan';
+        prefsAt = at;
+        _prefsSent = jsonEncode(_prefsJson());
+        await _writeSettings();
+        notifyListeners();
+      } finally {
+        _prefsLoading = false;
+      }
+    } catch (_) {}
+  }
+
+  // ---- Codice per il PC (solo Pro, come MyFleetManager 2.7) ----
+
+  String? pcCodeId;
+
+  Future<PcCode> newPcCode() async {
+    final c = await auth.createPcCode(previousId: pcCodeId);
+    pcCodeId = c.id;
+    await _writeSettings();
+    notifyListeners();
+    return c;
+  }
+
+  Future<void> revokePcCode() async {
+    await auth.revokePcCode(pcCodeId);
+    pcCodeId = null;
+    await _writeSettings();
+    notifyListeners();
+  }
 
   // ---- Preferiti ----
 
@@ -1284,7 +1428,7 @@ class AppState extends ChangeNotifier {
       adsLastShown = now.millisecondsSinceEpoch;
       adsDayCount = adsShownToday + 1;
       adsDay = AdsRules.dayKey(now);
-      _writeSettings();
+      _writeSettings().catchError((_) {});
     });
   }
 

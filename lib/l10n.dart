@@ -3,6 +3,8 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'platform.dart';
+
 class L10n {
   static const Map<String, String> names = {
     'it': 'Italiano',
@@ -76,7 +78,8 @@ class L10n {
 }
 
 String tr(String key, [Map<String, Object?>? args]) {
-  var s = L10n._cur[key] ?? L10n._en[key] ?? L10n._it[key] ?? key;
+  // Sul PC le scritte con «telefono» hanno la variante «computer» (`chiave@pc`).
+  var s = (isWindows ? L10n._cur['$key@pc'] : null) ?? L10n._cur[key] ?? L10n._en[key] ?? L10n._it[key] ?? key;
   if (args == null || args.isEmpty) return s;
   // Un solo passaggio sul testo tradotto: i valori inseriti (testi dell'utente) non vengono riletti,
   // così una ricetta chiamata «Torta {category}» resta tale.

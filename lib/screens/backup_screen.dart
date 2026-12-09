@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../services/save_file.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../services/backup_service.dart';
@@ -96,14 +96,12 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
   Future<void> _share(BackupInfo b) => _run(() async {
-        await SharePlus.instance.share(ShareParams(files: [
-          XFile(b.file.path, mimeType: b.name.endsWith('.zip') ? 'application/zip' : 'application/json')
-        ]));
+        await shareOrSaveFile(context, b.file.path, b.name.endsWith('.zip') ? 'application/zip' : 'application/json');
       });
 
   Future<void> _saveAs(BackupInfo b) => _run(() async {
         final bytes = await b.file.readAsBytes();
-        final path = await FilePicker.saveFile(fileName: b.name, bytes: bytes);
+        final path = await saveBytesAs(b.name, bytes);
         if (path != null && mounted) showSnack(context, tr('backup.saved'));
       });
 

@@ -113,6 +113,13 @@ class _FamilyRecipesAppState extends State<FamilyRecipesApp> with WidgetsBinding
           themeMode: t.mode,
           theme: buildTheme(t, Brightness.light),
           darkTheme: buildTheme(t, Brightness.dark),
+          // Esc per tornare indietro (su PC; sui telefoni non cambia nulla).
+          builder: (context, child) => CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () => appNavigator.currentState?.maybePop(),
+            },
+            child: child ?? const SizedBox(),
+          ),
           home: AnimatedSwitcher(
             duration: const Duration(milliseconds: 500),
             child: (!_introDone || appState.loading)

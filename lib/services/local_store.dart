@@ -3,12 +3,15 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../platform.dart';
 import '../models.dart';
 
 class LocalStore {
   Directory? _dir;
 
-  Future<Directory> _base() async => _dir ??= await getApplicationDocumentsDirectory();
+  // Sul PC i dati dell'app vanno nella sua cartella (AppData), non in Documenti (come MyFleetManager).
+  Future<Directory> _base() async =>
+      _dir ??= isWindows ? await getApplicationSupportDirectory() : await getApplicationDocumentsDirectory();
 
   Future<File> _file(String name) async => File('${(await _base()).path}/$name');
 

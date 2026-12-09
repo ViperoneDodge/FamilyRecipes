@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -9,6 +10,7 @@ import '../firebase_config.dart';
 import '../l10n.dart';
 import '../models.dart';
 import 'local_store.dart';
+import 'pc_code.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -170,6 +172,117 @@ class AuthService {
       rethrow;
     } catch (e) {
       throw AuthException(tr('auth.appleFailed', {'error': e}));
+    }
+  }
+
+  // ---- Tipo di accesso e codice per il PC (come MyFleetManager 2.7) ----
+
+  /// 'google', 'apple', 'email' o null (account solo sul telefono).
+  String? get currentProvider {
+    final u = cloudAvailable ? FirebaseAuth.instance.currentUser : null;
+    if (u == null) return null;
+    final ids = u.providerData.map((p) => p.providerId).toSet();
+    if (ids.contains('google.com')) return 'google';
+    if (ids.contains('apple.com')) return 'apple';
+    if (ids.contains('password')) return 'email';
+    return null;
+  }
+
+  bool get currentIsSocial {
+    final u = cloudAvailable ? FirebaseAuth.instance.currentUser : null;
+    return u != null && u.providerData.any((p) => p.providerId == 'google.com' || p.providerId == 'apple.com');
+  }
+
+  /// Il codice per il PC serve a chi entra con Google o Apple (sul PC non ci sono).
+  bool get pcCodeAvailable => currentIsSocial && (FirebaseAuth.instance.currentUser?.email ?? '').isNotEmpty;
+
+  Future<void> _reauthSocial(User u) async {
+    if (u.providerData.any((p) => p.providerId == 'google.com') && !Platform.isWindows) {
+      final g = _google();
+      final acc = await g.signInSilently() ?? await g.signIn();
+      if (acc == null) throw AuthException(tr('auth.googleCancelled'));
+      final a = await acc.authentication;
+      await u.reauthenticateWithCredential(GoogleAuthProvider.credential(idToken: a.idToken, accessToken: a.accessToken));
+      return;
+    }
+    if (u.providerData.any((p) => p.providerId == 'apple.com') && Platform.isIOS) {
+      await u.reauthenticateWithProvider(_apple());
+      return;
+    }
+    throw AuthException(tr('auth.generic', {'code': 'requires-recent-login'}));
+  }
+
+  Future<void> _setPassword(User u, String password) async {
+    try {
+      await u.updatePassword(password);
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'requires-recent-login') throw AuthException(_firebaseError(e));
+      try {
+        await _reauthSocial(u);
+        await u.updatePassword(password);
+      } on FirebaseAuthException catch (e) {
+        throw AuthException(_firebaseError(e));
+      }
+    }
+  }
+
+  /// Nuovo codice: prima si salva `pccodes/{id}`, poi si imposta la password (se fallisce si cancella il
+  /// documento); il codice precedente smette di funzionare.
+  Future<PcCode> createPcCode({String? previousId}) async {
+    final u = cloudAvailable ? FirebaseAuth.instance.currentUser : null;
+    final email = u?.email ?? '';
+    if (u == null || email.isEmpty || !currentIsSocial) throw AuthException(tr('auth.generic', {'code': 'no-user'}));
+    final code = PcCode.generate();
+    final db = FirebaseFirestore.instance;
+    final ref = db.doc('pccodes/${code.id}');
+    await ref.set({'uid': u.uid, 'email': email, 'createdAt': DateTime.now().millisecondsSinceEpoch});
+    try {
+      await _setPassword(u, code.secret);
+    } catch (_) {
+      try {
+        await ref.delete();
+      } catch (_) {}
+      rethrow;
+    }
+    if (previousId != null && previousId != code.id) {
+      try {
+        await db.doc('pccodes/$previousId').delete();
+      } catch (_) {}
+    }
+    return code;
+  }
+
+  /// Revoca: password casuale (nessuno la conosce) e documento cancellato.
+  Future<void> revokePcCode(String? id) async {
+    final u = cloudAvailable ? FirebaseAuth.instance.currentUser : null;
+    if (u == null || !currentIsSocial) return;
+    await _setPassword(u, PcCode.generate().text + PcCode.generate().text);
+    if (id != null) {
+      try {
+        await FirebaseFirestore.instance.doc('pccodes/$id').delete();
+      } catch (_) {}
+    }
+  }
+
+  Future<Session> loginPcCode(String raw) async {
+    final code = PcCode.parse(raw);
+    if (code == null) throw AuthException(tr('pc.codeInvalid'));
+    String email;
+    try {
+      final d = await FirebaseFirestore.instance.doc('pccodes/${code.id}').get();
+      email = (d.data()?['email'] as String?) ?? '';
+    } catch (_) {
+      throw AuthException(tr('auth.network'));
+    }
+    if (email.isEmpty) throw AuthException(tr('pc.codeInvalid'));
+    try {
+      final c = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: code.secret);
+      return _fromUser(c.user!);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential' || e.code == 'user-not-found') {
+        throw AuthException(tr('pc.codeInvalid'));
+      }
+      throw AuthException(_firebaseError(e));
     }
   }
 
