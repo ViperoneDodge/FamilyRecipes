@@ -295,6 +295,12 @@ Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le 
 - [x] Gruppo → «Esporta in Excel»: tutte le ricette e i menù del gruppo nel modulo.
 - [x] QR del menù leggibile anche da un'immagine della galleria.
 
+## Versione 1.16.0 (build 30)
+- [x] Versione Windows come MyFleetManager 2.7: finestra, icona, Esc, file salvati sul computer, testi «computer».
+- [x] **Codice per il PC** (Pro, per chi entra con Google/Apple): Impostazioni → Account sul telefono.
+- [x] Impostazioni salvate sull'account (tema, lingua, ordine, preferiti, pagina iniziale): comanda il telefono.
+- [x] Impostazioni → Account: si vede se l'accesso è con Google, Apple o email.
+
 ## Versione 1.15.1 (build 29)
 - [x] Commensali: tocco sul nome = confermato (spunta), «Confermati N su M»; con i nomi il totale è quanti
   sono (si cambia aggiungendo o togliendo nomi). Anche nel PDF.
