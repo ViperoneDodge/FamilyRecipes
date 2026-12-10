@@ -531,6 +531,22 @@ class MealPlan {
 /// Un piatto del menù di un evento: una ricetta dell'app ([recipeId]) o solo un nome, e chi lo prepara.
 /// Di una ricetta si tiene una copia (categoria, dosi e ingredienti): chi riceve il menù (gruppo o QR) e
 /// non ha la ricetta fa comunque la lista della spesa.
+/// Un commensale di un menù: nome e se ha confermato.
+class EventGuest {
+  String name;
+  bool confirmed;
+  EventGuest(this.name, {this.confirmed = false});
+
+  Map<String, dynamic> toJson() => {'name': name, if (confirmed) 'ok': true};
+
+  /// Accetta anche il solo nome (prime prove).
+  static EventGuest? fromJson(Object? j) {
+    final name = (j is Map ? _str(j['name']) : (j is String ? j : '')).trim();
+    if (name.isEmpty) return null;
+    return EventGuest(name, confirmed: j is Map && j['ok'] == true);
+  }
+}
+
 class EventDish {
   String? recipeId;
 
@@ -603,8 +619,8 @@ class MenuEvent {
   String location;
   int guests;
 
-  /// Nomi dei commensali (facoltativi; il numero resta `guests`).
-  List<String> people;
+  /// Commensali per nome (facoltativi): se ci sono, il numero `guests` è quanti sono.
+  List<EventGuest> people;
   List<EventDish> dishes;
   String notes;
   int updatedAt;
@@ -621,7 +637,7 @@ class MenuEvent {
     this.date = '',
     this.location = '',
     this.guests = 4,
-    List<String>? people,
+    List<EventGuest>? people,
     List<EventDish>? dishes,
     this.notes = '',
     int? updatedAt,
@@ -635,6 +651,9 @@ class MenuEvent {
   String get displayTitle => title.trim().isEmpty ? tr('event.untitled') : title.trim();
 
   DateTime? get day => DateTime.tryParse(date);
+
+  /// Commensali che hanno confermato.
+  int get confirmedCount => people.where((p) => p.confirmed).length;
 
   /// Persone che preparano qualcosa, in ordine alfabetico.
   List<String> get cooks {
@@ -660,7 +679,7 @@ class MenuEvent {
         'date': date,
         'location': location,
         'guests': guests,
-        if (people.isNotEmpty) 'people': people,
+        if (people.isNotEmpty) 'people': [for (final p in people) p.toJson()],
         'dishes': [for (final d in dishes) d.toJson(withIngredients: withIngredients)],
         'notes': notes,
         'updatedAt': updatedAt,
@@ -678,7 +697,10 @@ class MenuEvent {
       date: _str(j['date']),
       location: _str(j['location']),
       guests: g < 1 ? 1 : (g > 999 ? 999 : g),
-      people: [for (final n in _strings(j['people'])) if (n.trim().isNotEmpty) n.trim()].take(999).toList(),
+      people: [
+        for (final p in (j['people'] is List ? j['people'] as List : const []))
+          if (EventGuest.fromJson(p) case final g?) g,
+      ].take(999).toList(),
       dishes: _maps(j['dishes']).map(EventDish.fromJson).whereType<EventDish>().toList(),
       notes: _str(j['notes']),
       updatedAt: _int(j['updatedAt']),
