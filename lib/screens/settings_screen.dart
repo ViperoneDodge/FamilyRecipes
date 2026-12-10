@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../main.dart';
+import '../platform.dart';
 import '../services/ads_service.dart';
 import '../services/app_state.dart';
 import '../services/support_service.dart';
@@ -45,7 +46,8 @@ class SettingsScreen extends StatelessWidget {
             ListView(padding: const EdgeInsets.only(top: 6, right: 4), children: children);
         return TableclothBackground(
           child: DefaultTabController(
-            length: 5,
+            // Sul PC niente scheda Notifiche (avvisi e push solo sul telefono).
+            length: isWindows ? 4 : 5,
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppBar(
@@ -62,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
                     tab(Icons.palette_outlined, tr('settings.appearance')),
                     tab(Icons.menu_book_outlined, tr('admin.recipes')),
                     tab(Icons.groups_outlined, tr('settings.groups')),
-                    tab(Icons.notifications_outlined, tr('settings.notifications')),
+                    if (!isWindows) tab(Icons.notifications_outlined, tr('settings.notifications')),
                     tab(Icons.person_outline, tr('settings.account')),
                   ],
                 ),
@@ -143,7 +145,7 @@ class SettingsScreen extends StatelessWidget {
                     ] else
                       ..._familySection(context, push),
                   ]),
-                  page([
+                  if (!isWindows) page([
                     _header(context, tr('settings.notifications')),
                     const _NotifyStatus(),
                     if (appState.isCloud)
@@ -212,14 +214,43 @@ class SettingsScreen extends StatelessWidget {
                         subtitle: Text(tr('ads.privacySub')),
                         onTap: () => AdsService.instance.showPrivacyOptions(),
                       ),
-                    ListTile(
-                      leading: Icon(appState.isCloud ? Icons.cloud : Icons.phone_android),
-                      title: Text(s?.displayName ?? ''),
-                      subtitle: Text([
-                        if (appState.isCloud && s?.email != null && s!.email != s.displayName) s.email!,
-                        appState.isCloud ? tr('settings.accountCloud') : tr('settings.accountLocal'),
-                      ].join('\n')),
-                    ),
+                    // Tipo di accesso (Google, Apple, email) come MyFleetManager 2.7.
+                    Builder(builder: (context) {
+                      final provider = appState.isCloud ? appState.auth.currentProvider : null;
+                      final via = switch (provider) {
+                        'google' => tr('account.viaGoogle'),
+                        'apple' => tr('account.viaApple'),
+                        'email' => tr('account.viaEmail'),
+                        _ => null,
+                      };
+                      return ListTile(
+                        leading: Icon(
+                            switch (provider) {
+                              'google' => Icons.g_mobiledata,
+                              'apple' => Icons.apple,
+                              'email' => Icons.alternate_email,
+                              _ => appState.isCloud ? Icons.cloud : (isWindows ? Icons.computer : Icons.phone_android),
+                            },
+                            size: provider == 'google' ? 34 : null),
+                        title: Text(s?.displayName ?? ''),
+                        subtitle: Text([
+                          if (appState.isCloud && s?.email != null && s!.email != s.displayName) s.email!,
+                          if (via != null) via,
+                          appState.isCloud ? tr('settings.accountCloud') : tr('settings.accountLocal'),
+                        ].join('\n')),
+                      );
+                    }),
+                    // Codice per usare lo stesso account sul PC (solo Pro; serve a chi entra con Google o Apple).
+                    if (appState.isCloud && isMobile && appState.auth.pcCodeAvailable)
+                      ListTile(
+                        leading: const Icon(Icons.computer),
+                        title: Text(tr('pc.title')),
+                        subtitle: Text(tr('pc.info')),
+                        trailing: Icon(appState.isPro ? Icons.chevron_right : Icons.lock_outline),
+                        onTap: () => appState.isPro
+                            ? showDialog<void>(context: context, builder: (_) => const PcCodeDialog())
+                            : openPro(context),
+                      ),
                     if (!appState.isCloud && appState.auth.cloudAvailable)
                       ListTile(
                         leading: const Icon(Icons.cloud_upload_outlined),
@@ -737,6 +768,91 @@ class _DevCodeFieldState extends State<_DevCodeField> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Codice per il PC (come MyFleetManager 2.7): si vede una volta sola; uno nuovo sostituisce il vecchio.
+class PcCodeDialog extends StatefulWidget {
+  const PcCodeDialog({super.key});
+
+  @override
+  State<PcCodeDialog> createState() => _PcCodeDialogState();
+}
+
+class _PcCodeDialogState extends State<PcCodeDialog> {
+  String? _code;
+  bool _busy = false;
+
+  Future<void> _do(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) showSnack(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = appState.pcCodeId != null;
+    final code = _code;
+    return AlertDialog(
+      icon: const Icon(Icons.computer),
+      title: Text(tr('pc.title')),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('pc.howTo')),
+          if (code != null) ...[
+            const SizedBox(height: 16),
+            SelectableText(code,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(tr('pc.onlyOnce'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: code));
+                showSnack(context, tr('pc.copied'));
+              },
+              icon: const Icon(Icons.copy),
+              label: Text(tr('pc.copy')),
+            ),
+          ] else if (active) ...[
+            const SizedBox(height: 12),
+            Text(tr('pc.active'), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+          if (active && code == null) ...[
+            const SizedBox(height: 8),
+            Text(tr('pc.newWarn'), style: const TextStyle(fontSize: 12)),
+          ],
+        ]),
+      ),
+      actions: [
+        if (active)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _do(() async {
+                      await appState.revokePcCode();
+                      _code = null;
+                      if (mounted) showSnack(context, tr('pc.revoked'));
+                    }),
+            child: Text(tr('pc.revoke')),
+          ),
+        FilledButton(
+          onPressed: _busy
+              ? null
+              : () => _do(() async {
+                    final c = await appState.newPcCode();
+                    _code = c.text;
+                  }),
+          child: Text(active ? tr('pc.new') : tr('pc.generate')),
+        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common.close'))),
+      ],
     );
   }
 }

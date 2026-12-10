@@ -277,6 +277,24 @@ await vietato('l\'admin AD retrocede l\'admin E (setRole viewer)', updateDoc(doc
 await seed();
 await vietato('X entra togliendo dagli admin un altro (AD)', updateDoc(doc(db(X), `books/${G}`), { ...join(X), admins: arrayRemove(AD) }));
 
+console.log('\n== Codice per il PC (pccodes) ==');
+await seed();
+const PCID = 'ABCDEFGH23';
+const pcDoc = (uid) => ({ uid, email: EMAIL(uid), createdAt: now() });
+await ok('O crea il suo codice', setDoc(doc(db(O), `pccodes/${PCID}`), pcDoc(O)));
+await ok('chiunque (anche senza accesso, dal PC) legge un codice di cui conosce l\'id', getDoc(doc(anon, `pccodes/${PCID}`)));
+await vietato('elenco dei codici', getDocs(collection(db(X), 'pccodes')));
+await vietato('X sovrascrive il codice di O', setDoc(doc(db(X), `pccodes/${PCID}`), pcDoc(X)));
+await vietato('X cancella il codice di O', deleteDoc(doc(db(X), `pccodes/${PCID}`)));
+await vietato('X crea un codice a nome di O', setDoc(doc(db(X), 'pccodes/ZZZZZZZZZZ'), pcDoc(O)));
+await vietato('X crea un codice con l\'email di un altro', setDoc(doc(db(X), 'pccodes/YYYYYYYYYY'), { uid: X, email: EMAIL(O), createdAt: now() }));
+await vietato('codice con id non valido (minuscole)', setDoc(doc(db(X), 'pccodes/abcdefgh23'), pcDoc(X)));
+await vietato('codice con campi in più', setDoc(doc(db(X), 'pccodes/WWWWWWWWWW'), { ...pcDoc(X), password: 'x' }));
+await vietato('codice senza accesso', setDoc(doc(anon, 'pccodes/VVVVVVVVVV'), pcDoc(X)));
+await ok('O cancella il suo codice', deleteDoc(doc(db(O), `pccodes/${PCID}`)));
+await ok('X salva le sue impostazioni (users/{uid}.prefs)', setDoc(doc(db(X), `users/${X}`), { prefs: { lang: 'it', at: 1 } }, { merge: true }));
+await vietato('X scrive le impostazioni di O', setDoc(doc(db(X), `users/${O}`), { prefs: { lang: 'it' } }, { merge: true }));
+
 console.log(`\n${res.ok} ok · ${res.buco.length} BUCHI · ${res.rotto.length} ROTTI · ${res.limite.length} limiti`);
 for (const b of res.buco) console.log('  BUCO  ', b);
 for (const r of res.rotto) console.log('  ROTTO ', r);

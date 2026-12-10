@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../platform.dart';
+import '../services/save_file.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
@@ -456,8 +458,13 @@ Future<void> saveThenOfferShare(
 
   String? saved;
   try {
-    saved = await FilePicker.saveFile(fileName: fileName, bytes: bytes);
+    saved = await saveBytesAs(fileName, bytes);
   } catch (_) {}
+  // Sul PC non si condivide: basta il salvataggio.
+  if (isWindows) {
+    if (saved != null && context.mounted) showSnack(context, tr('shop.saved', {'name': fileName}));
+    return;
+  }
   if (!context.mounted) return;
   showSavedSnack(context, saved != null, fileName, share);
 }

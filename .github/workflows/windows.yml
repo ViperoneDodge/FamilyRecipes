@@ -41,8 +41,8 @@ jobs:
           {
             flutter create --org it.familyrecipes --project-name familyrecipes --platforms windows . &&
             rm -rf test &&
-            sed -i '0,/^project(/s//add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)\nproject(/' windows/CMakeLists.txt &&
-            sed -i 's#/W4 /WX#/W4#' windows/CMakeLists.txt &&
+            python -m pip install --quiet pillow &&
+            python tool/patch_windows.py &&
             flutter pub get &&
             flutter build windows --release
           } 2>&1 | tee build.log

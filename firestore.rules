@@ -15,6 +15,24 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Codice per il PC (come MyFleetManager 2.7): {uid, email} di chi l'ha generato sul telefono. Si legge solo
+    // conoscendo l'identificativo (10 caratteri casuali); scrive e cancella solo il proprietario.
+    match /pccodes/{codeId} {
+      function pcOk() {
+        return codeId.matches('^[A-HJ-NP-Z2-9]{10}$')
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.auth.token.get('email', '') != ''
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.createdAt is int;
+      }
+      allow get: if codeId.matches('^[A-HJ-NP-Z2-9]{10}$');
+      allow list: if false;
+      allow create: if signedIn() && pcOk();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && pcOk();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // L'amministratore legge le ricette di tutti (collectionGroup).
     match /{path=**}/recipes/{recipeId} {
       allow read: if isAdmin();

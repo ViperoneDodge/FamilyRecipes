@@ -127,6 +127,16 @@ class SyncService {
     return (level: n(d['rewardLevel']), progress: n(d['rewardProgress']), category: c is String ? c : null);
   }
 
+  // ---- Impostazioni dell'account (uguali su telefono e PC, come MyFleetManager 2.7) ----
+
+  Stream<Map<String, dynamic>?> watchPrefs(String uid) => _db.collection('users').doc(uid).snapshots().map((d) {
+        final p = d.data()?['prefs'];
+        return p is Map ? Map<String, dynamic>.from(p) : null;
+      });
+
+  Future<void> savePrefs(String uid, Map<String, dynamic> prefs) =>
+      _db.collection('users').doc(uid).set({'prefs': prefs}, SetOptions(merge: true)).timeout(_timeout);
+
   // ---- Amministrazione ----
 
   Stream<List<Map<String, dynamic>>> watchAllUsers() => _db

@@ -6,6 +6,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'save_file.dart';
+import '../platform.dart';
 import '../l10n.dart';
 import '../models.dart';
 import 'shopping_list.dart';
@@ -67,6 +69,10 @@ class PdfExport {
     Map<String, Recipe> lookup = const {},
   }) async {
     final bytes = await build(title: title, recipes: recipes, photo: photo, lookup: lookup);
+    if (isWindows) {
+      await saveBytesAs(fileName(title), bytes);
+      return;
+    }
     await Printing.sharePdf(bytes: bytes, filename: fileName(title));
   }
 

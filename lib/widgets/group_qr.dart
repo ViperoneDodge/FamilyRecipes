@@ -7,8 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../services/save_file.dart';
 import '../l10n.dart';
 import 'common.dart';
 
@@ -94,10 +94,9 @@ class _GroupQrCardState extends State<GroupQrCard> {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/FamilyRecipes-${widget.code}.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'image/png')],
-        text: tr('family.qrShareText', {'name': widget.groupName, 'code': widget.code}),
-      ));
+      if (!mounted) return;
+      await shareOrSaveFile(context, file.path, 'image/png',
+          text: tr('family.qrShareText', {'name': widget.groupName, 'code': widget.code}));
     } catch (e) {
       if (mounted) showSnack(context, '$e');
     } finally {

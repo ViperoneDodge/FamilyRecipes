@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../services/save_file.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models.dart';
@@ -140,10 +140,9 @@ Future<void> exportRecipesFlow(BuildContext context, {bool excel = false, String
     final file =
         File('${(await getTemporaryDirectory()).path}/ricettario-${safe.isEmpty ? 'famiglia' : safe}-$day.json');
     await file.writeAsString(RecipeImport.encode(list, photos));
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/json')],
-      text: trn('export.shareText', list.length, {'name': name}),
-    ));
+    if (!context.mounted) return;
+    await shareOrSaveFile(context, file.path, 'application/json',
+        text: trn('export.shareText', list.length, {'name': name}));
   } catch (_) {
     if (context.mounted) showSnack(context, tr('export.failed'));
   }
@@ -169,10 +168,9 @@ Future<void> _shareXlsx(BuildContext context, Uint8List bytes, String name, Stri
     final day = DateTime.now().toIso8601String().substring(0, 10);
     final file = File('${(await getTemporaryDirectory()).path}/${safe.isEmpty ? 'FamilyRecipes' : safe}-$day.xlsx');
     await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
-      text: text,
-    ));
+    if (!context.mounted) return;
+    await shareOrSaveFile(context, file.path, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        text: text);
   } catch (_) {
     if (context.mounted) showSnack(context, tr('export.failed'));
   }
