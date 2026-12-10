@@ -11,9 +11,8 @@ Si lavora per Gianluca, in italiano, risposte brevi.
   Per salvare senza build (documentazione, lavoro a metà) scrivere **`[skip ci]`** nel messaggio del commit.
   Pushare con build solo con l'OK di Gianluca. Il build iPhone si avvia a mano:
   `gh api -X POST repos/ViperoneDodge/FamilyRecipes/actions/workflows/ios.yml/dispatches -f ref=main`.
-- Eccezione: ramo **`windows-prova`** (08/12) = `main` + un commit vuoto, serve solo a far partire la build Windows
-  di prova (`windows.yml`, come MyFleetManager). Per una nuova prova: riallinearlo a `main` e pusharlo, oppure
-  avviare `windows.yml` a mano con `ref=windows-prova`. Si può cancellare da GitHub quando non serve più.
+- Ramo **`windows-prova`**: serve solo a far partire la build Windows di prova (`windows.yml` parte al push su
+  quel ramo). Per una nuova prova: unire `main` in `windows-prova` e pusharlo. Dal 10/12 tutto è su `main`.
 - Un'altra sessione («Agente Test & Controlli») rilegge i commit e manda segnalazioni: valutarle e correggerle.
 
 ## Stato delle versioni
@@ -51,9 +50,9 @@ modifiche per Windows (innocue sui telefoni).
   online da PC non funziona → creare un'app **Web** in Firebase e usarne apiKey/appId per Windows (come MFM).
 - Senza implementazione su PC: lettura QR con fotocamera, lettura testo da foto (ML Kit), traduzione.
 
-## Windows come MyFleetManager 2.7 (09/12, solo sul ramo `windows-prova`, commit `6b985cb`)
+## Windows come MyFleetManager 2.7 (09/12; unito in `main` il 10/12, entra nella prossima versione dopo la 1.15.1)
 Richiesta di Gianluca (via Jarvis, confermata in chat): portate le modifiche Windows di MFM (`windows-prova` e
-`versione-2.7`). Build di prova: pre-release `v1.14.0_win3-build3`. **Non ancora su `main`.**
+`versione-2.7`). Ultima build Windows di prova: `v1.15.1_win6-build6`.
 - Finestra larga quanto la pagina, nome e icona (`tool/patch_windows.py`), Esc per tornare indietro.
 - Su PC i file si salvano davvero (`lib/services/save_file.dart`: `saveBytesAs`, `shareOrSaveFile` al posto di
   «Condividi»); dati in AppData invece di Documenti; niente scheda Notifiche.
@@ -63,9 +62,8 @@ Richiesta di Gianluca (via Jarvis, confermata in chat): portate le modifiche Win
   telefono comanda, il PC le adotta; `deviceId` per non riprendere le proprie.
 - **Codice per il PC** (solo Pro, per chi entra con Google/Apple): Impostazioni → Account sul telefono genera il
   codice (imposta il segreto come password e salva `pccodes/{id}`), sul PC «Entra con il codice del telefono».
-  **Regole con `pccodes` pubblicate il 09/12 dal ramo `windows-prova`**: se si ripubblicano le regole da `main`
-  prima di unire il ramo, `pccodes` sparisce. Emulatore: 116 ok, 0 buchi.
-- Per provare il codice serve un telefono con questo codice (APK dal ramo `windows-prova`).
+  Regole con `pccodes` pubblicate il 09/12 (ora uguali a quelle di `main`). Emulatore: 116 ok, 0 buchi.
+- Le app negli store (fino alla 1.15.1) non hanno ancora il codice per il PC: arriva con la prossima versione.
 - Non portato (senza equivalente in FR): condivisione del singolo veicolo, valute, campi Excel dei veicoli,
   tipo di accesso dei membri nei gruppi (`memberVia`, richiede regole sui gruppi).
 
