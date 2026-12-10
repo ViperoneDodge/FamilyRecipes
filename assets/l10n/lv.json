@@ -608,6 +608,8 @@
  "event.noDate": "Datums vēl nav zināms",
  "event.location": "Vieta",
  "event.guests": "Viesi",
+ "event.addPerson": "Pievienot viesi",
+ "event.personHint": "Vārds",
  "event.dishesTitle": "Ēdieni",
  "event.dishesHint": "Izvēlieties receptes no lietotnes vai ierakstiet tikai ēdiena nosaukumu. Iepirkumu sarakstā nonāk tikai lietotnes receptes.",
  "event.addDish": "Pievienot ēdienu",

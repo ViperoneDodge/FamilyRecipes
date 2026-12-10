@@ -608,6 +608,8 @@
  "event.noDate": "日付未定",
  "event.location": "場所",
  "event.guests": "人数",
+ "event.addPerson": "ゲストを追加",
+ "event.personHint": "名前",
  "event.dishesTitle": "料理",
  "event.dishesHint": "アプリのレシピを選ぶか、料理名だけを入力してください。買い物リストに入るのはアプリのレシピだけです。",
  "event.addDish": "料理を追加",

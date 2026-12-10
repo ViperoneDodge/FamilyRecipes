@@ -608,6 +608,8 @@
  "event.noDate": "Data da decidere",
  "event.location": "Luogo",
  "event.guests": "Commensali",
+ "event.addPerson": "Aggiungi commensale",
+ "event.personHint": "Nome",
  "event.dishesTitle": "Piatti",
  "event.dishesHint": "Prendi le ricette dall'app o scrivi solo il nome del piatto. Solo le ricette dell'app entrano nella lista della spesa.",
  "event.addDish": "Aggiungi piatto",

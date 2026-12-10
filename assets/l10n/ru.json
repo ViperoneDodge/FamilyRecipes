@@ -608,6 +608,8 @@
  "event.noDate": "Дата не определена",
  "event.location": "Место",
  "event.guests": "Гости",
+ "event.addPerson": "Добавить гостя",
+ "event.personHint": "Имя",
  "event.dishesTitle": "Блюда",
  "event.dishesHint": "Выберите рецепты из приложения или просто введите название блюда. В список покупок попадают только рецепты из приложения.",
  "event.addDish": "Добавить блюдо",

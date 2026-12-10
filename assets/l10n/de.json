@@ -608,6 +608,8 @@
  "event.noDate": "Datum noch offen",
  "event.location": "Ort",
  "event.guests": "Gäste",
+ "event.addPerson": "Gast hinzufügen",
+ "event.personHint": "Name",
  "event.dishesTitle": "Gerichte",
  "event.dishesHint": "Nimm Rezepte aus der App oder schreib nur den Namen des Gerichts. Nur App-Rezepte kommen auf die Einkaufsliste.",
  "event.addDish": "Gericht hinzufügen",

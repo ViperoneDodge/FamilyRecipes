@@ -608,6 +608,8 @@
  "event.noDate": "Kuupäev otsustamata",
  "event.location": "Koht",
  "event.guests": "Söögilised",
+ "event.addPerson": "Lisa külaline",
+ "event.personHint": "Nimi",
  "event.dishesTitle": "Road",
  "event.dishesHint": "Vali retseptid äpist või kirjuta lihtsalt roa nimi. Ostunimekirja lähevad ainult äpi retseptid.",
  "event.addDish": "Lisa roog",

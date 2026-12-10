@@ -608,6 +608,8 @@
  "event.noDate": "日期待定",
  "event.location": "地点",
  "event.guests": "用餐人数",
+ "event.addPerson": "添加宾客",
+ "event.personHint": "姓名",
  "event.dishesTitle": "菜品",
  "event.dishesHint": "从应用中选择食谱，或直接输入菜名。只有应用中的食谱会进入购物清单。",
  "event.addDish": "添加菜品",

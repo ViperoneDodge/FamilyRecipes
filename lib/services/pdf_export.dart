@@ -221,7 +221,7 @@ class PdfExport {
         pw.SizedBox(height: 6),
         info(tr('event.date'), when()),
         if (event.location.trim().isNotEmpty) info(tr('event.location'), event.location.trim()),
-        info(tr('event.guests'), '${event.guests}'),
+        info(tr('event.guests'), [ '${event.guests}', if (event.people.isNotEmpty) event.people.join(', ')].join(' – ')),
         pw.SizedBox(height: 10),
         pw.Table(
           border: pw.TableBorder.all(color: _line, width: 0.8),

@@ -608,6 +608,8 @@
  "event.noDate": "Dáta le socrú",
  "event.location": "Áit",
  "event.guests": "Aíonna",
+ "event.addPerson": "Cuir aoi leis",
+ "event.personHint": "Ainm",
  "event.dishesTitle": "Miasa",
  "event.dishesHint": "Roghnaigh oidis ón aip nó scríobh ainm an bhia amháin. Ní théann ach oidis na haipe ar an liosta siopadóireachta.",
  "event.addDish": "Cuir mias leis",

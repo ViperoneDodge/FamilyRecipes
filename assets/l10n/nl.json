@@ -608,6 +608,8 @@
  "event.noDate": "Datum nog niet bekend",
  "event.location": "Locatie",
  "event.guests": "Gasten",
+ "event.addPerson": "Gast toevoegen",
+ "event.personHint": "Naam",
  "event.dishesTitle": "Gerechten",
  "event.dishesHint": "Kies recepten uit de app of typ alleen de naam van het gerecht. Alleen app-recepten komen op de boodschappenlijst.",
  "event.addDish": "Gerecht toevoegen",

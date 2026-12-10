@@ -608,6 +608,8 @@
  "event.noDate": "Päivä päättämättä",
  "event.location": "Paikka",
  "event.guests": "Ruokailijat",
+ "event.addPerson": "Lisää vieras",
+ "event.personHint": "Nimi",
  "event.dishesTitle": "Ruoat",
  "event.dishesHint": "Valitse reseptejä sovelluksesta tai kirjoita vain ruoan nimi. Vain sovelluksen reseptit tulevat ostoslistalle.",
  "event.addDish": "Lisää ruoka",

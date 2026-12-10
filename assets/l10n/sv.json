@@ -608,6 +608,8 @@
  "event.noDate": "Datum ej bestämt",
  "event.location": "Plats",
  "event.guests": "Gäster",
+ "event.addPerson": "Lägg till gäst",
+ "event.personHint": "Namn",
  "event.dishesTitle": "Rätter",
  "event.dishesHint": "Välj recept från appen eller skriv bara rättens namn. Bara appens recept hamnar på inköpslistan.",
  "event.addDish": "Lägg till rätt",

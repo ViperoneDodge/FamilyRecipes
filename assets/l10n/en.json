@@ -608,6 +608,8 @@
  "event.noDate": "Date to be decided",
  "event.location": "Place",
  "event.guests": "Guests",
+ "event.addPerson": "Add guest",
+ "event.personHint": "Name",
  "event.dishesTitle": "Dishes",
  "event.dishesHint": "Pick recipes from the app or just type the dish name. Only app recipes go into the shopping list.",
  "event.addDish": "Add dish",

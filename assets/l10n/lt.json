@@ -608,6 +608,8 @@
  "event.noDate": "Data dar neaiški",
  "event.location": "Vieta",
  "event.guests": "Svečiai",
+ "event.addPerson": "Pridėti svečią",
+ "event.personHint": "Vardas",
  "event.dishesTitle": "Patiekalai",
  "event.dishesHint": "Pasirinkite receptus iš programėlės arba tiesiog įrašykite patiekalo pavadinimą. Į pirkinių sąrašą patenka tik programėlės receptai.",
  "event.addDish": "Pridėti patiekalą",

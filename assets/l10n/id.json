@@ -608,6 +608,8 @@
  "event.noDate": "Tanggal belum ditentukan",
  "event.location": "Tempat",
  "event.guests": "Tamu",
+ "event.addPerson": "Tambah tamu",
+ "event.personHint": "Nama",
  "event.dishesTitle": "Hidangan",
  "event.dishesHint": "Pilih resep dari aplikasi atau cukup tulis nama hidangan. Hanya resep aplikasi yang masuk daftar belanja.",
  "event.addDish": "Tambah hidangan",

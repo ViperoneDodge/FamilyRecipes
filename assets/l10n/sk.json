@@ -608,6 +608,8 @@
  "event.noDate": "Dátum zatiaľ neurčený",
  "event.location": "Miesto",
  "event.guests": "Hostia",
+ "event.addPerson": "Pridať hosťa",
+ "event.personHint": "Meno",
  "event.dishesTitle": "Jedlá",
  "event.dishesHint": "Vyberte recepty z aplikácie alebo len napíšte názov jedla. Do nákupného zoznamu idú len recepty z aplikácie.",
  "event.addDish": "Pridať jedlo",
