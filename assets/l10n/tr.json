@@ -608,6 +608,8 @@
  "event.noDate": "Tarih belli değil",
  "event.location": "Yer",
  "event.guests": "Misafirler",
+ "event.addPerson": "Misafir ekle",
+ "event.personHint": "Ad",
  "event.dishesTitle": "Yemekler",
  "event.dishesHint": "Uygulamadaki tariflerden seçin veya sadece yemeğin adını yazın. Alışveriş listesine yalnızca uygulamadaki tarifler girer.",
  "event.addDish": "Yemek ekle",

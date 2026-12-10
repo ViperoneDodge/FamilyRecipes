@@ -205,6 +205,34 @@ class _EventEditScreenState extends State<EventEditScreen> {
   /// Menù di un gruppo in cui si è «solo lettura».
   late final bool _ro = !appState.canEditEvent(e);
 
+  Future<void> _addPerson() async {
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('event.addPerson')),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 60,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: tr('event.personHint')),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('common.ok'))),
+        ],
+      ),
+    );
+    final n = name?.trim() ?? '';
+    if (n.isEmpty || !mounted) return;
+    setState(() {
+      e.people.add(n);
+      if (e.guests < e.people.length) e.guests = e.people.length;
+    });
+  }
+
   @override
   void dispose() {
     _title.dispose();
@@ -410,7 +438,9 @@ class _EventEditScreenState extends State<EventEditScreen> {
                     title: Text(tr('event.guests')),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
-                        onPressed: e.guests > 1 && !_ro ? () => setState(() => e.guests--) : null,
+                        onPressed: e.guests > 1 && e.guests > e.people.length && !_ro
+                            ? () => setState(() => e.guests--)
+                            : null,
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
                       Text('${e.guests}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
@@ -418,6 +448,23 @@ class _EventEditScreenState extends State<EventEditScreen> {
                         onPressed: e.guests < 999 && !_ro ? () => setState(() => e.guests++) : null,
                         icon: const Icon(Icons.add_circle_outline),
                       ),
+                    ]),
+                  ),
+                  // Nomi dei commensali: facoltativi, il numero sale da solo se i nomi sono di più.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final (i, n) in e.people.indexed)
+                        InputChip(
+                          label: Text(n),
+                          onDeleted: _ro ? null : () => setState(() => e.people.removeAt(i)),
+                        ),
+                      if (!_ro)
+                        ActionChip(
+                          avatar: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                          label: Text(tr('event.addPerson')),
+                          onPressed: _addPerson,
+                        ),
                     ]),
                   ),
                 ]),

@@ -608,6 +608,8 @@
  "event.noDate": "Date à définir",
  "event.location": "Lieu",
  "event.guests": "Convives",
+ "event.addPerson": "Ajouter un convive",
+ "event.personHint": "Nom",
  "event.dishesTitle": "Plats",
  "event.dishesHint": "Prenez les recettes de l'app ou écrivez seulement le nom du plat. Seules les recettes de l'app vont dans la liste de courses.",
  "event.addDish": "Ajouter un plat",

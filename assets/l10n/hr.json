@@ -608,6 +608,8 @@
  "event.noDate": "Datum još nije određen",
  "event.location": "Mjesto",
  "event.guests": "Gosti",
+ "event.addPerson": "Dodaj gosta",
+ "event.personHint": "Ime",
  "event.dishesTitle": "Jela",
  "event.dishesHint": "Odaberite recepte iz aplikacije ili samo upišite naziv jela. Na popis za kupnju idu samo recepti iz aplikacije.",
  "event.addDish": "Dodaj jelo",

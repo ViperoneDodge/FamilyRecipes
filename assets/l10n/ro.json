@@ -608,6 +608,8 @@
  "event.noDate": "Dată nestabilită",
  "event.location": "Locul",
  "event.guests": "Invitați",
+ "event.addPerson": "Adaugă invitat",
+ "event.personHint": "Nume",
  "event.dishesTitle": "Preparate",
  "event.dishesHint": "Alege rețete din aplicație sau scrie doar numele preparatului. Doar rețetele din aplicație intră în lista de cumpărături.",
  "event.addDish": "Adaugă preparat",

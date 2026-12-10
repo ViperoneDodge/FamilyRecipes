@@ -608,6 +608,8 @@
  "event.noDate": "Data do ustalenia",
  "event.location": "Miejsce",
  "event.guests": "Goście",
+ "event.addPerson": "Dodaj gościa",
+ "event.personHint": "Imię",
  "event.dishesTitle": "Dania",
  "event.dishesHint": "Wybierz przepisy z aplikacji albo wpisz tylko nazwę dania. Na listę zakupów trafiają tylko przepisy z aplikacji.",
  "event.addDish": "Dodaj danie",

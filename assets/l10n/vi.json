@@ -608,6 +608,8 @@
  "event.noDate": "Chưa chọn ngày",
  "event.location": "Địa điểm",
  "event.guests": "Số khách",
+ "event.addPerson": "Thêm khách",
+ "event.personHint": "Tên",
  "event.dishesTitle": "Món ăn",
  "event.dishesHint": "Chọn công thức trong ứng dụng hoặc chỉ nhập tên món. Chỉ công thức trong ứng dụng mới vào danh sách mua sắm.",
  "event.addDish": "Thêm món",

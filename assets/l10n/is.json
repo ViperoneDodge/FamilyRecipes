@@ -608,6 +608,8 @@
  "event.noDate": "Dagsetning óákveðin",
  "event.location": "Staður",
  "event.guests": "Gestir",
+ "event.addPerson": "Bæta við gesti",
+ "event.personHint": "Nafn",
  "event.dishesTitle": "Réttir",
  "event.dishesHint": "Veldu uppskriftir úr appinu eða skrifaðu bara nafn réttarins. Aðeins uppskriftir appsins fara á innkaupalistann.",
  "event.addDish": "Bæta við rétti",

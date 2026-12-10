@@ -608,6 +608,8 @@
  "event.noDate": "Dato ikke bestemt",
  "event.location": "Sted",
  "event.guests": "Gjester",
+ "event.addPerson": "Legg til gjest",
+ "event.personHint": "Navn",
  "event.dishesTitle": "Retter",
  "event.dishesHint": "Velg oppskrifter fra appen eller skriv bare navnet på retten. Bare appens oppskrifter kommer på handlelisten.",
  "event.addDish": "Legg til rett",

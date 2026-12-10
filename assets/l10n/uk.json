@@ -608,6 +608,8 @@
  "event.noDate": "Дату не визначено",
  "event.location": "Місце",
  "event.guests": "Гості",
+ "event.addPerson": "Додати гостя",
+ "event.personHint": "Ім'я",
  "event.dishesTitle": "Страви",
  "event.dishesHint": "Виберіть рецепти з застосунку або просто введіть назву страви. До списку покупок потрапляють лише рецепти із застосунку.",
  "event.addDish": "Додати страву",

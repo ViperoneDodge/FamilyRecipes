@@ -608,6 +608,8 @@
  "event.noDate": "Data għad trid tiġi deċiża",
  "event.location": "Post",
  "event.guests": "Mistednin",
+ "event.addPerson": "Żid mistieden",
+ "event.personHint": "Isem",
  "event.dishesTitle": "Platti",
  "event.dishesHint": "Agħżel riċetti mill-app jew ikteb biss l-isem tal-platt. Ir-riċetti tal-app biss jidħlu fil-lista tax-xiri.",
  "event.addDish": "Żid platt",

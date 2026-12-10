@@ -608,6 +608,8 @@
  "event.noDate": "तारीख तय नहीं",
  "event.location": "जगह",
  "event.guests": "मेहमान",
+ "event.addPerson": "अतिथि जोड़ें",
+ "event.personHint": "नाम",
  "event.dishesTitle": "व्यंजन",
  "event.dishesHint": "ऐप से रेसिपी चुनें या बस व्यंजन का नाम लिखें। खरीदारी सूची में सिर्फ़ ऐप की रेसिपी जाती हैं।",
  "event.addDish": "व्यंजन जोड़ें",

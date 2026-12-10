@@ -608,6 +608,8 @@
  "event.noDate": "날짜 미정",
  "event.location": "장소",
  "event.guests": "인원",
+ "event.addPerson": "손님 추가",
+ "event.personHint": "이름",
  "event.dishesTitle": "요리",
  "event.dishesHint": "앱의 레시피를 고르거나 요리 이름만 입력하세요. 장보기 목록에는 앱 레시피만 들어가요.",
  "event.addDish": "요리 추가",

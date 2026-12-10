@@ -602,6 +602,9 @@ class MenuEvent {
   String date;
   String location;
   int guests;
+
+  /// Nomi dei commensali (facoltativi; il numero resta `guests`).
+  List<String> people;
   List<EventDish> dishes;
   String notes;
   int updatedAt;
@@ -618,12 +621,14 @@ class MenuEvent {
     this.date = '',
     this.location = '',
     this.guests = 4,
+    List<String>? people,
     List<EventDish>? dishes,
     this.notes = '',
     int? updatedAt,
     this.bookId,
     this.createdByName = '',
   })  : id = id ?? newId(),
+        people = people ?? [],
         dishes = dishes ?? [],
         updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -655,6 +660,7 @@ class MenuEvent {
         'date': date,
         'location': location,
         'guests': guests,
+        if (people.isNotEmpty) 'people': people,
         'dishes': [for (final d in dishes) d.toJson(withIngredients: withIngredients)],
         'notes': notes,
         'updatedAt': updatedAt,
@@ -672,6 +678,7 @@ class MenuEvent {
       date: _str(j['date']),
       location: _str(j['location']),
       guests: g < 1 ? 1 : (g > 999 ? 999 : g),
+      people: [for (final n in _strings(j['people'])) if (n.trim().isNotEmpty) n.trim()].take(999).toList(),
       dishes: _maps(j['dishes']).map(EventDish.fromJson).whereType<EventDish>().toList(),
       notes: _str(j['notes']),
       updatedAt: _int(j['updatedAt']),

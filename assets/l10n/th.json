@@ -608,6 +608,8 @@
  "event.noDate": "ยังไม่กำหนดวัน",
  "event.location": "สถานที่",
  "event.guests": "จำนวนแขก",
+ "event.addPerson": "เพิ่มแขก",
+ "event.personHint": "ชื่อ",
  "event.dishesTitle": "อาหาร",
  "event.dishesHint": "เลือกสูตรจากแอปหรือพิมพ์แค่ชื่ออาหาร เฉพาะสูตรในแอปที่จะเข้ารายการซื้อของ",
  "event.addDish": "เพิ่มอาหาร",
