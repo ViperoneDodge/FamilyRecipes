@@ -295,6 +295,15 @@ Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le 
 - [x] Gruppo → «Esporta in Excel»: tutte le ricette e i menù del gruppo nel modulo.
 - [x] QR del menù leggibile anche da un'immagine della galleria.
 
+## Versione 1.15.1 (build 29)
+- [x] Commensali: tocco sul nome = confermato (spunta), «Confermati N su M»; con i nomi il totale è quanti
+  sono (si cambia aggiungendo o togliendo nomi). Anche nel PDF.
+
+## Versione 1.15.0 (build 28)
+- [x] Gruppo: «Nuovo menù» accanto a «Nuova ricetta» (come in «Le mie»), con il gruppo già scelto.
+- [x] Gruppo: nella linguetta «Menù» anche i menù assegnati al gruppo.
+- [x] Menù: nomi dei commensali (facoltativi; il numero sale da solo), anche nel PDF, nei gruppi e nel QR.
+
 ## Prossima release
 
 - [x] **Menù di gruppo «non sincronizzato»** (segnalazione dell'agente test, MEDIO 1): se il server rifiuta

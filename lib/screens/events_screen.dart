@@ -228,8 +228,8 @@ class _EventEditScreenState extends State<EventEditScreen> {
     final n = name?.trim() ?? '';
     if (n.isEmpty || !mounted) return;
     setState(() {
-      e.people.add(n);
-      if (e.guests < e.people.length) e.guests = e.people.length;
+      e.people.add(EventGuest(n));
+      e.guests = e.people.length;
     });
   }
 
@@ -436,9 +436,18 @@ class _EventEditScreenState extends State<EventEditScreen> {
                   ListTile(
                     leading: const Icon(Icons.people_outline),
                     title: Text(tr('event.guests')),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    // Con i nomi il totale è quanti sono (si cambia aggiungendo o togliendo nomi).
+                    subtitle: e.people.isEmpty
+                        ? null
+                        : Text(tr('event.confirmed', {'n': e.confirmedCount, 'tot': e.people.length})),
+                    trailing: e.people.isNotEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: Text('${e.guests}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                          )
+                        : Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
-                        onPressed: e.guests > 1 && e.guests > e.people.length && !_ro
+                        onPressed: e.guests > 1 && !_ro
                             ? () => setState(() => e.guests--)
                             : null,
                         icon: const Icon(Icons.remove_circle_outline),
@@ -450,14 +459,23 @@ class _EventEditScreenState extends State<EventEditScreen> {
                       ),
                     ]),
                   ),
-                  // Nomi dei commensali: facoltativi, il numero sale da solo se i nomi sono di più.
+                  // Nomi dei commensali: tocco = confermato (spunta), X = tolto.
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                     child: Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final (i, n) in e.people.indexed)
+                      for (final (i, p) in e.people.indexed)
                         InputChip(
-                          label: Text(n),
-                          onDeleted: _ro ? null : () => setState(() => e.people.removeAt(i)),
+                          label: Text(p.name),
+                          selected: p.confirmed,
+                          showCheckmark: true,
+                          tooltip: tr('event.confirmTip'),
+                          onSelected: _ro ? null : (v) => setState(() => p.confirmed = v),
+                          onDeleted: _ro
+                              ? null
+                              : () => setState(() {
+                                    e.people.removeAt(i);
+                                    if (e.people.isNotEmpty) e.guests = e.people.length;
+                                  }),
                         ),
                       if (!_ro)
                         ActionChip(
