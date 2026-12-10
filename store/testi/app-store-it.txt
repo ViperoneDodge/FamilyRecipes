@@ -51,4 +51,4 @@ Novità: i menù degli eventi! Organizza una cena o una festa con data, luogo, c
 
 URL assistenza: https://familyrecipes-46e1a.web.app/privacy.html · URL privacy: https://familyrecipes-46e1a.web.app/privacy.html
 Screenshot iPhone 6,9"/6,7" (1290×2796): store/ios/it/ (8)
-Categoria: Cibi e bevande · Classificazione età: nel questionario «Alcol, tabacco o droghe: riferimenti rari/lievi» (ricette di liquori) → 12+
+Categoria: Cibi e bevande · Classificazione età: nel questionario «Alcol, tabacco o droghe: riferimenti rari/lievi» (ricette di liquori) → 12+ · «Pubblicità»: Sì (AdMob dalla 1.13; senza, Apple rifiuta con 2.3.6)
