@@ -1,4 +1,4 @@
-# HANDOFF – FamilyRecipes (08/12/2026)
+# HANDOFF – FamilyRecipes (10/12/2026)
 
 Passaggio di consegne tra sessioni di Claude Code. Niente segreti qui: chiavi e password le ha Gianluca.
 Si lavora per Gianluca, in italiano, risposte brevi.
@@ -22,10 +22,13 @@ Si lavora per Gianluca, in italiano, risposte brevi.
 | 1.12.0 (iOS build 11) | TestFlight | caricata il 30/11 dal ramo di sviluppo (stesso codice di main) |
 | 1.12.0 | **sugli store** (03/12) | prima versione pubblicata, senza pubblicità |
 | 1.13.0+26 (iOS build 13) | Release `v1.13.0-build34`, TestFlight | pubblicità con **ID AdMob veri** (03/12); `docs/app-ads.txt` pubblicato |
-| **1.14.0+27** (iOS build 14) | Release `v1.14.0-build35`, TestFlight (04/12) | ultima: correzioni gruppi, Excel del gruppo, QR menù da galleria. Caricamento negli store a cura di Gianluca |
-| Windows (prova) | pre-release `v1.14.0_win…` (zip) | 08/12, vedi sotto |
-Su `main` dopo la 1.14.0, senza build: `868940e` (Esporta Excel del gruppo: avviso se il gruppo non c'è più) e le
-modifiche per Windows (innocue sui telefoni).
+| 1.14.0+27 (iOS build 14) | Release `v1.14.0-build35`, TestFlight (04/12) | correzioni gruppi, Excel del gruppo, QR menù da galleria |
+| 1.15.0+28 | Release `v1.15.0-build36` (solo Android) | build iPhone fermata su richiesta di Gianluca: superata dalla 1.15.1 |
+| 1.15.1+29 | Release `v1.15.1-build37`, TestFlight (10/12) | menù nei gruppi, commensali con conferma |
+| **1.16.0+30** | Release `v1.16.0-build38`, TestFlight, Windows `v1.16.0_win7-build7` (10/12) | **in revisione Apple** (10/12). Windows completo, codice per il PC, impostazioni sull'account. Play Store a cura di Gianluca |
+
+**Apple 2.3.6 (Accurate Metadata)**: rifiuto perché l'app ha pubblicità ma nella classificazione età
+«Advertising» era No. Gianluca l'ha messo su **Yes** il 10/12 (classificazione 4+). Tenerlo così.
 
 ## 1.14.0 (04/12) – cosa è cambiato
 - **Gruppi che non si aggiornavano** (andromedaryo vedeva «Nessun gruppo», l'admin non vedeva i nuovi membri;
@@ -50,7 +53,15 @@ modifiche per Windows (innocue sui telefoni).
   online da PC non funziona → creare un'app **Web** in Firebase e usarne apiKey/appId per Windows (come MFM).
 - Senza implementazione su PC: lettura QR con fotocamera, lettura testo da foto (ML Kit), traduzione.
 
-## Windows come MyFleetManager 2.7 (09/12; unito in `main` il 10/12, entra nella prossima versione dopo la 1.15.1)
+## 1.15–1.16 (10/12) – cosa è cambiato
+- Gruppo: «Nuovo menù» accanto a «Nuova ricetta» (come in «Le mie», gruppo già scelto); nella linguetta «Menù»
+  del gruppo anche i menù-evento del gruppo (`RecipeBrowser.menus`, `eventCard`).
+- Menù: **commensali per nome** (`MenuEvent.people`, `EventGuest{name, confirmed}`): nuovo = non confermato,
+  tocco = spunta; con i nomi il totale è quanti sono; «Confermati N su M»; anche nel PDF (non nell'Excel).
+  Test `test/commensali_test.dart`.
+- 1.16: unito il ramo Windows (sotto) in `main`.
+
+## Windows come MyFleetManager 2.7 (09/12; in `main` dal 10/12, nella 1.16.0)
 Richiesta di Gianluca (via Jarvis, confermata in chat): portate le modifiche Windows di MFM (`windows-prova` e
 `versione-2.7`). Ultima build Windows di prova: `v1.15.1_win6-build6`.
 - Finestra larga quanto la pagina, nome e icona (`tool/patch_windows.py`), Esc per tornare indietro.
