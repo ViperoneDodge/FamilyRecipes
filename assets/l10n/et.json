@@ -698,6 +698,7 @@
  "pro.devHint": "Sisesta kood",
  "pro.devUnlocked": "Pro avatud (arendus)",
  "pro.devWrong": "Vigane kood",
+ "pro.devNeedCloud": "Arendajakoodi kasutamiseks on vaja võrgukontot.",
  "pro.devDisable": "Lülita arendaja-Pro välja",
  "pro.devDisabled": "Arendaja-Pro välja lülitatud",
  "pro.activeDev": "Pro avatud arendaja koodiga",

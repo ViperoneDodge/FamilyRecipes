@@ -698,6 +698,7 @@
  "pro.devHint": "Введіть код",
  "pro.devUnlocked": "Pro розблоковано (розробка)",
  "pro.devWrong": "Неправильний код",
+ "pro.devNeedCloud": "Для коду розробника потрібен онлайн-акаунт.",
  "pro.devDisable": "Вимкнути Pro розробника",
  "pro.devDisabled": "Pro розробника вимкнено",
  "pro.activeDev": "Pro розблоковано кодом розробника",

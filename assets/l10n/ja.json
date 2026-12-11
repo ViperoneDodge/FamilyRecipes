@@ -698,6 +698,7 @@
  "pro.devHint": "コードを入力",
  "pro.devUnlocked": "Pro を解除しました（開発）",
  "pro.devWrong": "無効なコードです",
+ "pro.devNeedCloud": "開発者コードを使うにはオンラインアカウントが必要です。",
  "pro.devDisable": "開発者 Pro をオフにする",
  "pro.devDisabled": "開発者 Pro をオフにしました",
  "pro.activeDev": "開発者コードで Pro を解除しました",

@@ -698,6 +698,7 @@
  "pro.devHint": "코드 입력",
  "pro.devUnlocked": "Pro 잠금 해제됨(개발)",
  "pro.devWrong": "잘못된 코드입니다",
+ "pro.devNeedCloud": "개발자 코드를 사용하려면 온라인 계정이 필요합니다.",
  "pro.devDisable": "개발자 Pro 끄기",
  "pro.devDisabled": "개발자 Pro가 꺼졌습니다",
  "pro.activeDev": "개발자 코드로 Pro 잠금 해제됨",

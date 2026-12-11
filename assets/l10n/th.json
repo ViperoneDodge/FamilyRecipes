@@ -698,6 +698,7 @@
  "pro.devHint": "ป้อนรหัส",
  "pro.devUnlocked": "ปลดล็อก Pro แล้ว (การพัฒนา)",
  "pro.devWrong": "รหัสไม่ถูกต้อง",
+ "pro.devNeedCloud": "ต้องมีบัญชีออนไลน์จึงจะใช้รหัสนักพัฒนาได้",
  "pro.devDisable": "ปิด Pro สำหรับนักพัฒนา",
  "pro.devDisabled": "ปิด Pro สำหรับนักพัฒนาแล้ว",
  "pro.activeDev": "ปลดล็อก Pro ด้วยรหัสนักพัฒนาแล้ว",

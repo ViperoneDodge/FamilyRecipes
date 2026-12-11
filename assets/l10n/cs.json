@@ -698,6 +698,7 @@
  "pro.devHint": "Zadejte kód",
  "pro.devUnlocked": "Pro odemčeno (vývoj)",
  "pro.devWrong": "Neplatný kód",
+ "pro.devNeedCloud": "K použití vývojářského kódu je potřeba online účet.",
  "pro.devDisable": "Vypnout vývojářské Pro",
  "pro.devDisabled": "Vývojářské Pro vypnuto",
  "pro.activeDev": "Pro odemčeno vývojářským kódem",

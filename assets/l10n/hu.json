@@ -698,6 +698,7 @@
  "pro.devHint": "Add meg a kódot",
  "pro.devUnlocked": "Pro feloldva (fejlesztés)",
  "pro.devWrong": "Érvénytelen kód",
+ "pro.devNeedCloud": "A fejlesztői kód használatához online fiók szükséges.",
  "pro.devDisable": "Fejlesztői Pro kikapcsolása",
  "pro.devDisabled": "Fejlesztői Pro kikapcsolva",
  "pro.activeDev": "Pro feloldva fejlesztői kóddal",

@@ -698,6 +698,7 @@
  "pro.devHint": "Ievadi kodu",
  "pro.devUnlocked": "Pro atbloķēts (izstrāde)",
  "pro.devWrong": "Nederīgs kods",
+ "pro.devNeedCloud": "Izstrādātāja koda izmantošanai vajadzīgs tiešsaistes konts.",
  "pro.devDisable": "Izslēgt izstrādātāja Pro",
  "pro.devDisabled": "Izstrādātāja Pro izslēgts",
  "pro.activeDev": "Pro atbloķēts ar izstrādātāja kodu",

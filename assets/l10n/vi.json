@@ -698,6 +698,7 @@
  "pro.devHint": "Nhập mã",
  "pro.devUnlocked": "Đã mở khóa Pro (phát triển)",
  "pro.devWrong": "Mã không hợp lệ",
+ "pro.devNeedCloud": "Cần tài khoản trực tuyến để dùng mã nhà phát triển.",
  "pro.devDisable": "Tắt Pro phát triển",
  "pro.devDisabled": "Đã tắt Pro phát triển",
  "pro.activeDev": "Đã mở khóa Pro bằng mã nhà phát triển",

@@ -698,6 +698,7 @@
  "pro.devHint": "Inserisci il codice",
  "pro.devUnlocked": "Versione Pro sbloccata (sviluppo)",
  "pro.devWrong": "Codice non valido",
+ "pro.devNeedCloud": "Per usare il codice sviluppatore serve un account online.",
  "pro.devDisable": "Disattiva Pro di sviluppo",
  "pro.devDisabled": "Pro di sviluppo disattivata",
  "pro.activeDev": "Pro sbloccata con il codice sviluppatore",

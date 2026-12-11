@@ -709,13 +709,20 @@ class _DevCodeFieldState extends State<_DevCodeField> {
   }
 
   Future<void> _submit() async {
-    final ok = await appState.unlockDev(_c.text);
+    final r = await appState.unlockDev(_c.text);
     if (!mounted) return;
-    if (ok) {
+    if (r == AppState.devOk) {
       _c.clear();
       FocusScope.of(context).unfocus();
     }
-    showSnack(context, ok ? tr('pro.devUnlocked') : tr('pro.devWrong'));
+    showSnack(
+        context,
+        switch (r) {
+          AppState.devOk => tr('pro.devUnlocked'),
+          AppState.devNeedCloud => tr('pro.devNeedCloud'),
+          AppState.devOffline => tr('cloud.offline'),
+          _ => tr('pro.devWrong'),
+        });
   }
 
   @override

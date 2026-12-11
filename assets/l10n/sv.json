@@ -698,6 +698,7 @@
  "pro.devHint": "Ange koden",
  "pro.devUnlocked": "Pro upplåst (utveckling)",
  "pro.devWrong": "Ogiltig kod",
+ "pro.devNeedCloud": "Du behöver ett onlinekonto för att använda utvecklarkoden.",
  "pro.devDisable": "Stäng av utvecklar-Pro",
  "pro.devDisabled": "Utvecklar-Pro avstängd",
  "pro.activeDev": "Pro upplåst med utvecklarkoden",

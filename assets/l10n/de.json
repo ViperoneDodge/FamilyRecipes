@@ -698,6 +698,7 @@
  "pro.devHint": "Code eingeben",
  "pro.devUnlocked": "Pro freigeschaltet (Entwicklung)",
  "pro.devWrong": "Ungültiger Code",
+ "pro.devNeedCloud": "Für den Entwicklercode ist ein Online-Konto nötig.",
  "pro.devDisable": "Entwickler-Pro deaktivieren",
  "pro.devDisabled": "Entwickler-Pro deaktiviert",
  "pro.activeDev": "Pro mit dem Entwicklercode freigeschaltet",

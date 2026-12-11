@@ -698,6 +698,7 @@
  "pro.devHint": "Vnesite kodo",
  "pro.devUnlocked": "Pro odklenjen (razvoj)",
  "pro.devWrong": "Neveljavna koda",
+ "pro.devNeedCloud": "Za razvijalsko kodo potrebuješ spletni račun.",
  "pro.devDisable": "Izklopi razvijalski Pro",
  "pro.devDisabled": "Razvijalski Pro izklopljen",
  "pro.activeDev": "Pro odklenjen z razvijalsko kodo",

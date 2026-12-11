@@ -698,6 +698,7 @@
  "pro.devHint": "Enter the code",
  "pro.devUnlocked": "Pro unlocked (development)",
  "pro.devWrong": "Invalid code",
+ "pro.devNeedCloud": "An online account is needed to use the developer code.",
  "pro.devDisable": "Disable development Pro",
  "pro.devDisabled": "Development Pro disabled",
  "pro.activeDev": "Pro unlocked with the developer code",

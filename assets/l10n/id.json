@@ -698,6 +698,7 @@
  "pro.devHint": "Masukkan kode",
  "pro.devUnlocked": "Pro dibuka (pengembangan)",
  "pro.devWrong": "Kode tidak valid",
+ "pro.devNeedCloud": "Diperlukan akun online untuk memakai kode pengembang.",
  "pro.devDisable": "Nonaktifkan Pro pengembangan",
  "pro.devDisabled": "Pro pengembangan dinonaktifkan",
  "pro.activeDev": "Pro dibuka dengan kode pengembang",

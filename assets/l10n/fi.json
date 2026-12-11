@@ -698,6 +698,7 @@
  "pro.devHint": "Anna koodi",
  "pro.devUnlocked": "Pro avattu (kehitys)",
  "pro.devWrong": "Virheellinen koodi",
+ "pro.devNeedCloud": "Kehittäjäkoodin käyttö vaatii verkkotilin.",
  "pro.devDisable": "Poista kehittäjä-Pro käytöstä",
  "pro.devDisabled": "Kehittäjä-Pro poistettu käytöstä",
  "pro.activeDev": "Pro avattu kehittäjäkoodilla",

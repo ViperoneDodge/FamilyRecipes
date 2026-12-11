@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 
 import 'package:flutter/foundation.dart';
 
@@ -104,29 +104,44 @@ class AppState extends ChangeNotifier {
 
   static bool get devCodeAllowed {
     try {
-      return !Platform.isIOS;
+      return !Platform.isIOS && !isWindows;
     } catch (_) {
       return true;
     }
   }
 
-  // sha256 del codice (il codice non va scritto da nessuna parte nel repository, test compresi).
-  static String _devCodeHash = '5ea02dddae77fc806de2318c6b0899b8f3f0752c909c52e44bd4baab5dd7069e';
+  static const String devOk = 'ok', devWrong = 'wrong', devNeedCloud = 'cloud', devOffline = 'offline';
 
-  /// Solo per i test: un'impronta di prova, così il codice vero non compare nei test.
+  /// Solo per i test: sostituisce il controllo sul server (e non chiede l'account online).
   @visibleForTesting
-  static set devCodeHashForTest(String h) => _devCodeHash = h;
+  static Future<bool> Function(String code)? devCodeCheckForTest;
 
-  /// true se il codice è giusto e Pro di sviluppo è ora attivo.
-  Future<bool> unlockDev(String code) async {
+  /// Come MyFleetManager: il codice è un documento `unlock/{codice}` su Firestore (creato a mano dalla
+  /// console, campo facoltativo `active: false` per disattivarlo). Il codice non è scritto nell'app.
+  Future<String> unlockDev(String code) async {
     final c = code.trim().toUpperCase();
-    if (c.isEmpty || !devCodeAllowed) return false;
-    if (sha256.convert(utf8.encode(c)).toString() != _devCodeHash) return false;
+    if (c.isEmpty || !devCodeAllowed) return devWrong;
+    final check = devCodeCheckForTest;
+    try {
+      if (check != null) {
+        if (!await check(c)) return devWrong;
+      } else {
+        if (!isCloud) return devNeedCloud;
+        if (!await sync.checkUnlockCode(c)) return devWrong;
+      }
+    } on FirebaseException catch (e) {
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') return devOffline;
+      return devWrong;
+    } on TimeoutException {
+      return devOffline;
+    } catch (_) {
+      return devWrong;
+    }
     devPro = true;
     devProVersion = appVersion;
     notifyListeners();
     await _writeSettings();
-    return true;
+    return devOk;
   }
 
   Future<void> disableDev() async {

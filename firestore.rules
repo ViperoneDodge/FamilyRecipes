@@ -10,6 +10,12 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // Codice sviluppatore (come MyFleetManager): documenti creati a mano dalla console.
+    match /unlock/{code} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin();

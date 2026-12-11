@@ -698,6 +698,7 @@
  "pro.devHint": "Sláðu inn kóðann",
  "pro.devUnlocked": "Pro opnað (þróun)",
  "pro.devWrong": "Ógildur kóði",
+ "pro.devNeedCloud": "Netaðgangur þarf til að nota forritarakóðann.",
  "pro.devDisable": "Slökkva á þróunar-Pro",
  "pro.devDisabled": "Slökkt á þróunar-Pro",
  "pro.activeDev": "Pro opnað með þróunarkóða",

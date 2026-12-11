@@ -698,6 +698,7 @@
  "pro.devHint": "Wpisz kod",
  "pro.devUnlocked": "Pro odblokowane (rozwój)",
  "pro.devWrong": "Nieprawidłowy kod",
+ "pro.devNeedCloud": "Do użycia kodu dewelopera potrzebne jest konto online.",
  "pro.devDisable": "Wyłącz Pro deweloperskie",
  "pro.devDisabled": "Pro deweloperskie wyłączone",
  "pro.activeDev": "Pro odblokowane kodem dewelopera",

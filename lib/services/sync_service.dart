@@ -40,6 +40,17 @@ class SyncService {
 
   static const Duration _timeout = Duration(seconds: 20);
 
+  /// Codice sviluppatore (come MyFleetManager): esiste il documento `unlock/{codice}` e non è disattivato.
+  Future<bool> checkUnlockCode(String code) async {
+    if (code.contains('/') || code == '.' || code == '..' || code.length > 100) return false;
+    final snap = await _db
+        .collection('unlock')
+        .doc(code)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    return snap.exists && snap.data()?['active'] != false;
+  }
+
   StreamSubscription? _groupsSub;
   final Map<String, StreamSubscription> _recipeSubs = {};
   final Map<String, StreamSubscription> _menuSubs = {};

@@ -698,6 +698,7 @@
  "pro.devHint": "Kodu gir",
  "pro.devUnlocked": "Pro açıldı (geliştirme)",
  "pro.devWrong": "Geçersiz kod",
+ "pro.devNeedCloud": "Geliştirici kodunu kullanmak için çevrimiçi hesap gerekir.",
  "pro.devDisable": "Geliştirici Pro'yu kapat",
  "pro.devDisabled": "Geliştirici Pro kapatıldı",
  "pro.activeDev": "Pro, geliştirici koduyla açıldı",
