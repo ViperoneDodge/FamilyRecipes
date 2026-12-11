@@ -17,11 +17,12 @@ YOUR RECIPES
 • Photograph a recipe from a notebook or a book, open a PDF or paste a recipe website link: the app reads it and fills it in for you
 
 EVENT MENUS
-• Plan the menu for a dinner, a birthday or a party: date, place and number of guests
+• Plan the menu for a dinner, a birthday or a party: date, place and guests
+• Guest list with a tick for who has confirmed
 • Pick dishes from your recipes or just type a name
 • Choose who cooks each dish: everyone knows what to make
 • Export the menu as PDF or Excel: first the menu, then the shopping list, split by person
-• Share the menu with your family group, or pass it on with a QR code
+• Share the menu with your family group, or pass it on with a QR code (camera or gallery)
 
 YOUR WEEK
 • Lunch and dinner every day, plus breakfast and snacks if you want
@@ -31,6 +32,8 @@ YOUR WEEK
 WITH YOUR FAMILY
 • Create a group and invite relatives and friends with a code or a QR
 • Roles: admin, can edit, read only
+• Shared recipes and event menus inside each group
+• Export all the group's recipes to Excel
 • A notification when someone adds or edits a recipe
 
 AND MORE
@@ -40,11 +43,10 @@ AND MORE
 • Works offline and syncs when you're back online
 • 36 languages, light and dark theme, your choice of colours and paper
 
-Free: aperitifs, first courses, main courses and desserts with up to 3 recipes each, 3 event menus and 2 weeks of meal planning. FamilyRecipes Pro, a one-time purchase with no subscription, unlocks everything, including the Chef's suggestion.
-No ads, no tracking.
+Free: aperitifs, first courses, main courses and desserts with up to 3 recipes each, 3 event menus and 2 weeks of meal planning. Watch short videos to unlock extra recipes and menus for free, forever. FamilyRecipes Pro, a one-time purchase with no subscription, unlocks everything, including the Chef's suggestion, and removes ads.
 
-Note di rilascio 1.12.0 (max 500):
-New: event menus! Plan a dinner or a party with date, place, guests and who cooks each dish, then share it with your group or a QR code. Shopping list by person, Excel with menus and meal plan, and many small fixes.
+Note di rilascio 1.16.0 (max 500):
+New in groups: event menus next to recipes and Excel export of all the group's recipes. Event menus now have a guest list with a tick for who has confirmed. Read a menu QR code from your gallery. Fixes for joining groups and for the members list.
 
 Grafica: icona store/icon-512.png · grafica in evidenza store/feature-graphic-en.png · screenshot store/android/en/ (8)
 Categoria: Cibi e bevande · Email: appmyfleetmanager@gmail.com
