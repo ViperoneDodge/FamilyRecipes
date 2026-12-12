@@ -312,6 +312,10 @@ Compilata il 30/11/2026 (AAB Android e iPhone), dal ramo di sviluppo; dentro le 
 
 ## Prossima release
 
+- [x] **Codice sviluppatore come MFM**: controllato su Firestore `unlock/{codice}` (documento creato a mano,
+  `active: false` per disattivarlo), serve account online; niente su iPhone e Windows. Regola `unlock` pubblicata.
+- [x] **Menù: chiede se salvare** uscendo con modifiche (Scarta / Annulla / Salva), come le ricette.
+- [x] Testi Play EN aggiornati alla 1.16 (pubblicità, commensali, menù nei gruppi).
 - [x] **Menù di gruppo «non sincronizzato»** (segnalazione dell'agente test, MEDIO 1): se il server rifiuta
   un menù condiviso nel gruppo (regole non pubblicate, non più nel gruppo…) prima l'errore era ignorato e
   il menù spariva al primo aggiornamento del gruppo. Ora resta sul telefono, con l'icona nell'elenco e
