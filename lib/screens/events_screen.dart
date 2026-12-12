@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -202,6 +203,9 @@ class _EventEditScreenState extends State<EventEditScreen> {
   late final _notes = TextEditingController(text: e.notes);
   bool _deleted = false;
 
+  /// Com'era il menù all'apertura, per capire se ci sono modifiche da salvare.
+  late final String _initial = jsonEncode(e.toJson());
+
   /// Menù di un gruppo in cui si è «solo lettura».
   late final bool _ro = !appState.canEditEvent(e);
 
@@ -248,6 +252,38 @@ class _EventEditScreenState extends State<EventEditScreen> {
   }
 
   bool get _isEmpty => e.title.isEmpty && e.location.isEmpty && e.notes.isEmpty && e.dishes.isEmpty && e.date.isEmpty;
+
+  bool get _dirty {
+    if (_deleted || _ro) return false;
+    _collect();
+    if (widget.isNew && _isEmpty) return false;
+    return widget.isNew || jsonEncode(e.toJson()) != _initial;
+  }
+
+  /// Uscendo con modifiche: salva, scarta o resta (come l'editor delle ricette).
+  Future<bool> _confirmLeave() async {
+    if (!_dirty) return true;
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('edit.unsavedTitle')),
+        content: Text(tr('edit.unsavedBody')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, 'discard'), child: Text(tr('edit.discard'))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr('common.save'))),
+        ],
+      ),
+    );
+    switch (res) {
+      case 'save':
+        await _save();
+        return true;
+      case 'discard':
+        return true;
+    }
+    return false;
+  }
 
   Future<void> _save() async {
     if (_deleted || _ro) return;
@@ -350,8 +386,11 @@ class _EventEditScreenState extends State<EventEditScreen> {
     final scheme = Theme.of(context).colorScheme;
     final nb = NotebookColors.of(context);
     return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _save();
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final nav = Navigator.of(context);
+        if (await _confirmLeave() && mounted) nav.pop();
       },
       child: TableclothBackground(
         child: Scaffold(
@@ -375,7 +414,11 @@ class _EventEditScreenState extends State<EventEditScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
               child: FilledButton.icon(
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: () async {
+                  final nav = Navigator.of(context);
+                  await _save();
+                  if (mounted) nav.pop();
+                },
                 icon: const Icon(Icons.check),
                 label: Text(tr('common.save')),
               ),
